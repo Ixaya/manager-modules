@@ -1,0 +1,24 @@
+{
+	"name": "ixaya/manager-module-passkeys",
+	"description": "Passkeys (WebAuthn) for Manager: register a key once, then sign in with it — with or without a username — as a second factor or as the primary login.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "passkeys", "webauthn", "fido2", "authentication"],
+	"require": {
+		"php": "^8.3",
+		"ext-json": "*",
+		"ext-openssl": "*",
+		"web-auth/webauthn-lib": "5.3.19"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-passkeys",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-passkeys/issues",
+		"source": "https://github.com/Ixaya/manager-module-passkeys"
+	}
+}
