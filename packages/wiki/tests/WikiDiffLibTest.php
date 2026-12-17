@@ -41,7 +41,7 @@ class WikiDiffLibTest extends TestCase
 			. "@@ -1,2 +1,3 @@\n"
 			. " one\n"
 			. " two\n"
-			. "+three\n";
+			. "+three!\n";
 
 		$this->assertSame($expected, $this->diff->unified("one\ntwo\n", "one\ntwo\nthree\n"));
 	}
