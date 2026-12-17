@@ -188,11 +188,12 @@ repositories stay public, keep every tag they published, and are generated
 mirrors from now on.
 
 `oidc` is the ninth and it is **not** imported yet, for one measured reason: its
-suite drives `MGR_Auth`, the framework's authorization seam, and no
-`ixaya/manager` release ships that class — `2.5.2` has no
-`system/libraries/MGR_Auth.php`, and neither has any other tag or branch of the
-framework repository. The seam exists only as an approved patch on the board.
-Importing `oidc` before the seam ships would turn this repository's CI red on a
-dependency that is not the module's to fix, so it lands when the seam does —
-`0.2.0` is already flattened and waiting in its own repository.
+suite drives `MGR_Auth`, the framework's authorization seam, and no published
+`ixaya/manager` release ships that class — every tag in the framework repository
+was checked and none carries `system/libraries/MGR_Auth.php`. The seam is not
+missing from the framework: it is already on `master`, and on `release/mgr-auth`
+beside it, so what `oidc` waits for is a tag that publishes it, not the code.
+Importing `oidc` before that tag exists would turn this repository's CI red on a
+dependency that is not the module's to fix, so it lands when a release carries
+the seam — `0.2.0` is already flattened and waiting in its own repository.
 
