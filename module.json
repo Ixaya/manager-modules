@@ -1,7 +1,7 @@
 {
 	"name": "settings",
 	"contract": 1,
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"manager": "^2.5",
 	"title": "System settings",
 	"description": "Typed key/value settings with scopes, an explicit resolution order, masked secrets and an audit trail.",
