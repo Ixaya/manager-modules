@@ -1,0 +1,10 @@
+{
+	"name": "rbac",
+	"contract": 1,
+	"version": "0.2.0",
+	"manager": "^2.5",
+	"title": "RBAC",
+	"description": "Permissions layered over the existing user, group and user_group tables: role grants and per-user allow/deny exceptions.",
+	"license": "MIT",
+	"tables": ["permission", "role_permission", "user_permission"]
+}

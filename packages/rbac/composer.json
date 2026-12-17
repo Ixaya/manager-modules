@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-rbac",
+	"description": "RBAC module for Manager: permissions layered over the existing user, group and user_group tables, with role grants and per-user allow/deny exceptions.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "rbac", "permissions", "authorization"],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-rbac",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-rbac/issues",
+		"source": "https://github.com/Ixaya/manager-module-rbac"
+	}
+}
