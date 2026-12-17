@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-sessions",
+	"description": "Sessions and devices for Manager: every successful sign-in becomes a row, so a user can see where they are signed in, read their login history and close one device without closing the others.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "sessions", "devices", "login-history", "revocation"],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-sessions",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-sessions/issues",
+		"source": "https://github.com/Ixaya/manager-module-sessions"
+	}
+}
