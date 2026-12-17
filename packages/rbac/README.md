@@ -5,21 +5,30 @@ the tables the framework already has. This release is the data model, its
 migrations and the resolver: a `MGR_Auth_provider` the core seam asks before it
 falls back to the group/level check it has always applied.
 
+> **`0.2.1` is not usable: do not install it.** Composer resolves it silently — its
+> `require` is nothing but `php ^8.3` — and then the resolver dies at load time:
+> `Warning: require_once(…/MGR_Auth_provider.php): Failed to open stream`, followed by
+> `Fatal error: … Failed opening required '…/MGR_Auth_provider.php'`, exit `255`. That
+> class comes from an `ixaya/manager` **that no published release ships yet** (see
+> [Requirements](#requirements)). The fix is `0.2.2`, published once that framework
+> release exists. The `0.2.1` tag is not moved: tags are immutable, and what gets
+> corrected here is the default branch of this package.
+
 | | |
 |---|---|
 | package | `ixaya/manager-module-rbac`, `type: ixaya-manager-module` |
 | module | `rbac` — the name its `module.json` declares |
 | contract | `1` |
-| framework | `manager: ^2.5` |
+| framework | `ixaya/manager` **with the `MGR_Auth` seam** — no published release ships it yet |
 | tables | `permission`, `role_permission`, `user_permission` |
-| dependencies | none beyond `php ^8.3` |
+| dependencies | `php ^8.3`, plus that framework: the latest published tag is `2.5.2`, and its dist has no `MGR_Auth_provider.php` |
 
 ## What is in here
 
 | Path | What it is |
 |---|---|
 | `module.json` | the manifest: contract v1 fields, and the three tables the module owns |
-| `composer.json` | the package; it requires nothing the framework does not already ship |
+| `composer.json` | the package; it requires only `php ^8.3`, which is why Composer installs `0.2.1` on a `2.5.2` project without a word — the framework it actually needs is declared from the next release on ([Requirements](#requirements)) |
 | `libraries/Rbac_auth_provider.php` | the resolver: a `MGR_Auth_provider` the core seam registers |
 | `migrations/default/20261214230000_Rbac_permission.php` | `permission` — the catalogue of slugs |
 | `migrations/default/20261214230001_Rbac_role_permission.php` | `role_permission` — a group grants a permission |
@@ -30,6 +39,27 @@ falls back to the group/level check it has always applied.
 Each migration carries its own `down()`, and each is separate from the others so a
 project can adopt the catalogue before it uses grants, or drop the per-user
 exceptions without losing the catalogue.
+
+## Requirements
+
+- PHP `^8.3`.
+- An `ixaya/manager` **that carries the `MGR_Auth` seam**: `system/libraries/MGR_Auth.php`
+  and `system/libraries/MGR_Auth_provider.php`. **No published release ships it yet** —
+  the latest tag is `2.5.2`, and its dist has no `MGR_Auth*` file at all. The seam is on
+  `master` of [Ixaya/Manager](https://github.com/Ixaya/Manager), and the release that
+  publishes it is the framework's next minor, still in preparation. No version number is
+  written here on purpose: naming a release before it exists is the same kind of promise
+  this page is correcting.
+
+What a project gets, and does not get, on `2.5.2` — measured, not assumed:
+
+| | |
+|---|---|
+| **works** | the data model. The three migrations extend `MGR_Migration_builder`, which `2.5.2` ships, and load nothing from the seam: `bin/cli_run.sh manager/tools/migrate` creates `permission`, `role_permission` and `user_permission`, and `manager/tools/migrate 0 modules:rbac 1` drops them again |
+| **does not work** | registering the resolver. `libraries/Rbac_auth_provider.php` runs `require_once MGRPATH . 'libraries/MGR_Auth_provider.php'` when the file is loaded, so the `auth_providers` entry of [Registering it](#registering-it) is what fails — exit `255`, before `decide()` is ever reached |
+
+Nothing in this module hides that: the resolver stays as written, because a seam that
+degrades into silence is worse than one that fails where it can be seen.
 
 ## What this module does not do
 
@@ -76,6 +106,9 @@ $config['auth_providers'] = [
 registers each class on the seam; the hook entry lives in
 `application/config/hooks.php`. With no entry there, the seam has no providers and
 every route keeps deciding on its own group/level configuration.
+
+That entry is also the one step that needs the seam: on a `2.5.2` project, adding
+it is what fails (see [Requirements](#requirements)).
 
 ### From a route
 
