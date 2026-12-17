@@ -45,6 +45,15 @@ tools/
 The directory name **is** the module name: `packages/wiki/module.json` declares
 `"name": "wiki"`, and the gate refuses anything else.
 
+One package holds one module, and the package root **is** the module root
+(D-MODULES-2): `packages/<name>/module.json` sits beside `controllers/` because
+that directory *is* the module. That is the convention of this monorepo, not a
+rule of contract v1 — the contract asks for the manifest at the root of whichever
+directory is the module, and a package that wrapped its module in a `<name>/`
+subdirectory was compliant with it. Such a container cannot be published flat
+here, which is why the four packages that shipped that way were flattened before
+they came in (see [History](#history)).
+
 ## Adding a module
 
 1. `mkdir packages/<name>`, write `module.json`, `composer.json`, `README.md` and
@@ -101,7 +110,7 @@ What happens then, with no other step:
 | Packagist | the repository's webhook fires, Packagist indexes `0.4.1`, `composer require` sees it |
 
 Tags are `<module>-v<MAJOR.MINOR.PATCH>`. A plain `0.4.1` tag is not a release: it
-names a version without naming the module, and eleven modules share one tag
+names a version without naming the module, and nine modules share one tag
 namespace here.
 
 A published version tag in a package repository is **never** rewritten. If the tag
@@ -130,10 +139,12 @@ contract in `composer.json`. Output is `module: field: reason`, one line per
 problem, the same shape as `manager/tools modules verify`, and the exit code is 1
 when anything fails.
 
-`php tools/self-test.php` is the reason to trust it: twenty-two cases run against
-a scratch copy — an untouched tree and a brand-new module without migrations that
-must pass, and twenty broken manifests asserting that the gate fails naming the
-module and the field.
+`php tools/self-test.php` is the reason to trust it: twenty-three cases run
+against a scratch copy — an untouched tree and a brand-new module without
+migrations that must pass, twenty broken manifests asserting that the gate fails
+naming the module and the field, and one that fails by name if a real package
+ever takes the fixture's name (`self_test_probe`), because a fixture that
+silently shadows a package stops proving anything.
 
 `phpstan` runs over every module that ships a `phpstan.neon`, inside a consumer
 project built by `tools/ci-consumer-project.sh`.
@@ -158,13 +169,22 @@ repository already had — `7cf6ee83ae2b` and `28a283c7553f` — so the first
 mirroring was a fast-forward, not a rewrite. The documentation commit that follows
 the import is what moves the mirror forward.
 
-Five modules are still in their own repositories, each for a reason that is a
-decision, not an oversight:
+The five remaining modules came in the same way on 17-dic-2026, each from the tip
+of its package repository and each after its owner made it publishable:
 
-- `saml` — its `module.json` declares a 211-character description; the contract
-  allows 160, so the gate stops it. The wording is the module owner's to shorten.
-- `oidc`, `sessions`, `settings`, `audit` — their packages are *containers*: the
-  module lives in a `<name>/` directory inside the package. The gate (and contract
-  v1) expect `module.json` beside `controllers/` at the module root of
-  `packages/<name>/`, so these four have to be flattened before they can come in.
-  Nothing is half-migrated here: they keep their repositories until that happens.
+| module | imported from | why it was not here before |
+|---|---|---|
+| `saml` | `75f8452` (`release/0.1.0`) | its `description` was 211 characters; contract v1 allows 160, so the owner shortened it to 143 (released as 0.1.1) |
+| `oidc` | `607f8e5` (`release/0.1.0`) | shipped as a container; flattened to the package root (0.2.0) |
+| `sessions` | `226fb92` (`release/0.1.0`) | shipped as a container; flattened to the package root (0.2.0) |
+| `settings` | `062d4b9` (`release/0.1.0`) | shipped as a container; flattened to the package root (0.2.0) |
+| `audit` | `846029c` (`release/0.1.1`) | shipped as a container; flattened to the package root (0.2.0). The tip was `release/0.1.1`, not the default branch |
+
+Each split reproduced the commit its repository already had, so the first
+mirroring of each was a fast-forward; the documentation commit that follows every
+import is what moves the mirror forward, and it is what each release tag here
+points at. All nine modules live here now: `packages/demo`, `wiki`, `rbac`,
+`passkeys`, `saml`, `oidc`, `sessions`, `settings` and `audit`. Their package
+repositories stay public, keep every tag they published, and are generated
+mirrors from now on.
+
