@@ -120,9 +120,9 @@ contract in `composer.json`. Output is `module: field: reason`, one line per
 problem, the same shape as `manager/tools modules verify`, and the exit code is 1
 when anything fails.
 
-`php tools/self-test.php` is the reason to trust it: twenty-one cases run against
+`php tools/self-test.php` is the reason to trust it: twenty-two cases run against
 a scratch copy — an untouched tree and a brand-new module without migrations that
-must pass, and nineteen broken manifests asserting that the gate fails naming the
+must pass, and twenty broken manifests asserting that the gate fails naming the
 module and the field.
 
 `phpstan` runs over every module that ships a `phpstan.neon`, inside a consumer
