@@ -18,9 +18,13 @@
 # this runs (php tools/validate-modules.php --tag=<tag>).
 #
 # Environment:
-#   SPLIT_SSH_KEY_FILE  private key with write access to the package repos
-#                       (default: ~/.ssh/split). A deploy key per package repo,
-#                       added with write access, is the setup we use.
+#   SPLIT_DEPLOY_KEYS   JSON map {module: private key}. One deploy key per package
+#                       repository (GitHub refuses to reuse one key in two repos),
+#                       kept in a single secret because Actions cannot read a
+#                       secret whose name it computes at run time.
+#   SPLIT_SSH_KEY_FILE  a single private key, used for every module. This is the
+#                       escape hatch for a local run; the workflow uses the map.
+#   PHP_BIN             php binary used to read the key map (default: php)
 #   SPLIT_DRY_RUN=1     do the splits and print what would be pushed, no network.
 #
 set -euo pipefail
@@ -31,7 +35,6 @@ if [[ -z "$ref" ]]; then
     exit 2
 fi
 
-key="${SPLIT_SSH_KEY_FILE:-$HOME/.ssh/split}"
 dry_run="${SPLIT_DRY_RUN:-0}"
 org="${SPLIT_ORG:-Ixaya}"
 
@@ -41,12 +44,48 @@ if [[ "$subtree_usage" != *"usage: git subtree"* ]]; then
     exit 3
 fi
 
-if [[ "$dry_run" != "1" && ! -r "$key" ]]; then
-    echo "no readable key at $key (set SPLIT_SSH_KEY_FILE)" >&2
+# Resolve the key for one module: the explicit file wins, otherwise the map.
+key_dir=""
+key_for() {
+    local module="$1"
+    if [[ -n "${SPLIT_SSH_KEY_FILE:-}" ]]; then
+        printf '%s' "$SPLIT_SSH_KEY_FILE"
+        return 0
+    fi
+    if [[ -z "${SPLIT_DEPLOY_KEYS:-}" ]]; then
+        return 1
+    fi
+    [[ -n "$key_dir" ]] || key_dir="$(mktemp -d)"
+    local file="$key_dir/$module"
+    "${PHP_BIN:-php}" -r '
+        $map = json_decode((string) getenv("SPLIT_DEPLOY_KEYS"), true);
+        $key = $map[$argv[1]] ?? "";
+        if ($key === "") { exit(1); }
+        echo $key, "\n";
+    ' "$module" > "$file" || {
+        rm -f "$file"
+        return 1
+    }
+    chmod 600 "$file"
+    printf '%s' "$file"
+}
+
+cleanup() {
+    if [[ -n "$key_dir" && -d "$key_dir" ]]; then
+        find "$key_dir" -type f -exec rm -f {} +
+        rmdir "$key_dir" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT
+
+if [[ "$dry_run" != "1" && -z "${SPLIT_SSH_KEY_FILE:-}" && -z "${SPLIT_DEPLOY_KEYS:-}" ]]; then
+    echo "no split key: set SPLIT_DEPLOY_KEYS (map) or SPLIT_SSH_KEY_FILE (single)" >&2
     exit 3
 fi
 
-git_ssh="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+git_ssh_for() {
+    printf 'ssh -i %s -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' "$1"
+}
 
 # Which mode are we in, and which modules does it cover?
 if git rev-parse -q --verify "refs/tags/$ref" >/dev/null; then
@@ -95,6 +134,12 @@ for module in "${modules[@]}"; do
         fi
         continue
     fi
+
+    module_key="$(key_for "$module")" || {
+        echo "no deploy key for $module: add one to SPLIT_DEPLOY_KEYS" >&2
+        exit 6
+    }
+    git_ssh="$(git_ssh_for "$module_key")"
 
     # The package's default branch is a generated mirror: it is overwritten,
     # never merged. Its tags are the released versions and are never forced.

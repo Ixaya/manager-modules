@@ -50,17 +50,22 @@ jobs:
             sudo apt-get install -y git-subtree
           }
 
-      - name: deploy key
+      - name: deploy keys
         env:
-          SPLIT_SSH_KEY: ${{ secrets.SPLIT_SSH_KEY }}
+          SPLIT_DEPLOY_KEYS: ${{ secrets.SPLIT_DEPLOY_KEYS }}
         run: |
-          install -m 700 -d "$HOME/.ssh"
-          printf '%s\n' "$SPLIT_SSH_KEY" > "$HOME/.ssh/split"
-          chmod 600 "$HOME/.ssh/split"
+          # One deploy key per package repository: GitHub refuses to reuse the same
+          # key in two repositories, and a single org-wide token would be able to
+          # write to every repository we own. The map is parsed by tools/split.sh.
+          if [[ -z "$SPLIT_DEPLOY_KEYS" ]]; then
+            echo "secret SPLIT_DEPLOY_KEYS is missing or empty" >&2
+            exit 1
+          fi
+          echo "deploy key map present: $(printf '%s' "$SPLIT_DEPLOY_KEYS" | php -r 'echo implode(", ", array_keys(json_decode(stream_get_contents(STDIN), true)));')"
 
       - name: split
         env:
-          SPLIT_SSH_KEY_FILE: /home/runner/.ssh/split
+          SPLIT_DEPLOY_KEYS: ${{ secrets.SPLIT_DEPLOY_KEYS }}
         shell: bash
         run: |
           set -euo pipefail
