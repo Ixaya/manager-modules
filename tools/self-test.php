@@ -103,6 +103,14 @@ $cases[] = ['a new module without migrations still names the broken field', stat
     });
 }, 'settings: future_field: unknown field'];
 
+// The other half of that guard: a path named migrations/ that is not a
+// directory is not "no migrations". It used to die with exit 255; with the
+// is_dir() guard it would pass silently, which is the same defect inverted.
+$cases[] = ['a migrations file instead of a directory is an error', static function (string $tmp): void {
+    addNewModule($tmp, 'settings', static fn (array $m): array => $m);
+    file_put_contents($tmp . '/packages/settings/migrations', "-- a regular file, not a directory\n");
+}, 'settings: migrations: must be a directory'];
+
 // R5: a port without its interface does not count.
 $cases[] = ['a port needs contracts/{port}.php', static function (string $tmp): void {
     editJson($tmp . '/packages/demo/module.json', static function (array $m): array {

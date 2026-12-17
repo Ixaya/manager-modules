@@ -391,6 +391,13 @@ function validateModule(string $dir, array $packages): void
         }
     }
 
+    // migrations/ is optional, but a path by that name that is not a directory
+    // is not "no migrations": it is a manifest that cannot be read, and the
+    // guard in createdTables() would otherwise swallow it as an empty list.
+    if (file_exists($dir . '/migrations') && !is_dir($dir . '/migrations')) {
+        problem($module, 'migrations', 'must be a directory');
+    }
+
     // R4: the tables a migration creates start with a declared prefix.
     $created = createdTables($dir);
     if ($created !== [] && $declaredPrefixes === []) {
