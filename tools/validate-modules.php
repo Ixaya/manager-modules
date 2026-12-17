@@ -489,12 +489,12 @@ if ($tag !== null) {
         $module = $m[1];
         $version = $m[2];
         if (!isset($packages[$module])) {
-            problem($tag, 'tag', 'no packages/' . $module . ' in this monorepo');
+            problem($module, 'tag', 'no packages/' . $module . ' in this monorepo');
         } elseif ($packages[$module] !== $version) {
             problem(
-                $tag,
+                $module,
                 'tag',
-                'tag says ' . $version . ' but packages/' . $module . '/module.json says '
+                'the tag says ' . $version . ' but module.json says '
                 . var_export($packages[$module], true)
             );
         }
