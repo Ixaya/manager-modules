@@ -1,7 +1,7 @@
 {
 	"name": "passkeys",
 	"contract": 1,
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"manager": "^2.5",
 	"title": "Passkeys (WebAuthn)",
 	"description": "Register a passkey once, then sign in with it — with or without a username — as a second factor or as the primary login.",
