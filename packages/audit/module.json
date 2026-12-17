@@ -1,0 +1,10 @@
+{
+	"name": "audit",
+	"contract": 1,
+	"version": "0.2.0",
+	"manager": "^2.5",
+	"title": "Audit trail",
+	"description": "Append-only record of who did what and when: filters, JSON/CSV export, its own permission and an optional hash chain.",
+	"license": "MIT",
+	"tables": ["audit_event"]
+}
