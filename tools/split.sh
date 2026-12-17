@@ -35,7 +35,8 @@ key="${SPLIT_SSH_KEY_FILE:-$HOME/.ssh/split}"
 dry_run="${SPLIT_DRY_RUN:-0}"
 org="${SPLIT_ORG:-Ixaya}"
 
-if ! git subtree --help >/dev/null 2>&1; then
+subtree_usage="$(git subtree 2>&1 || true)"
+if [[ "$subtree_usage" != *"usage: git subtree"* ]]; then
     echo "git subtree is not installed; on Debian/Ubuntu: apt-get install -y git-subtree" >&2
     exit 3
 fi
