@@ -39,6 +39,7 @@ tools/
   self-test.php         proves the gate fails on a broken manifest
   ci-consumer-project.sh  builds the project the gates run inside
   split.sh              the split, run by the split workflow
+  new-module.sh         creates a package repo + its deploy key, rebuilds SPLIT_DEPLOY_KEYS
 ```
 
 The directory name **is** the module name: `packages/wiki/module.json` declares
@@ -58,17 +59,24 @@ repository is created once and then written by the split.
 
 There is one thing the first split cannot do by itself: push to a repository that
 does not exist yet. A new module therefore needs a one-time wiring before its
-first release — **it is the only step that is not a commit**:
+first release:
 
-1. create the empty `Ixaya/manager-module-<name>` repository;
-2. add a deploy key with write access to it and its private half to the
-   `SPLIT_DEPLOY_KEYS` secret, which is a JSON map `{module: private key}` (one key
-   per repository: GitHub refuses to reuse a key in two repositories);
-3. submit the package on Packagist (the webhook is added there and fires on the
-   next tag).
+```bash
+GITHUB_TOKEN=… IXAYA_MODULE_KEYS=~/.ixaya/module-deploy-keys tools/new-module.sh <name>
+```
 
-Packing those three into one command is pending; until then it is a platform task,
-not a developer task.
+It creates `Ixaya/manager-module-<name>`, generates that repository's deploy key,
+adds it with write access, and rebuilds the `SPLIT_DEPLOY_KEYS` secret — a JSON
+map `{module: private key}`, one key per repository, because GitHub refuses to
+reuse a key in two. The secret cannot be read back, so the map is always rebuilt
+whole from the key directory (`IXAYA_MODULE_KEYS`, mode 700): the script refuses to
+run when a module already in `packages/` has no key there, rather than ship a map
+that would break that module's split. It is idempotent and prints no key material.
+
+One step stays manual because it needs a browser session: submitting the package
+on Packagist — `https://packagist.org/packages/submit`, then the GitHub service
+hook on the package's settings page. The script prints that URL, and the tag is
+indexed on the next release.
 
 ## Release
 
@@ -140,3 +148,20 @@ it is the next thing to close.
 with `git subtree add`, so their history came along: `git log -- packages/wiki`
 goes back to the first commit of the wiki. Their repositories stay public and keep
 their published tags; from now on they are generated mirrors.
+
+`packages/rbac` (from `release/0.2.0`) and `packages/passkeys` (from `main`) came
+the same way on 17-dic-2026, and their splits reproduce exactly the commit each
+repository already had — `7cf6ee83ae2b` and `28a283c7553f` — so the first
+mirroring was a fast-forward, not a rewrite. The documentation commit that follows
+the import is what moves the mirror forward.
+
+Five modules are still in their own repositories, each for a reason that is a
+decision, not an oversight:
+
+- `saml` — its `module.json` declares a 211-character description; the contract
+  allows 160, so the gate stops it. The wording is the module owner's to shorten.
+- `oidc`, `sessions`, `settings`, `audit` — their packages are *containers*: the
+  module lives in a `<name>/` directory inside the package. The gate (and contract
+  v1) expect `module.json` beside `controllers/` at the module root of
+  `packages/<name>/`, so these four have to be flattened before they can come in.
+  Nothing is half-migrated here: they keep their repositories until that happens.
