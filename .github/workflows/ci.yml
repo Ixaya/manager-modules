@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['*-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    name: contract v1 gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: every module.json against contract v1
+        run: php tools/validate-modules.php
+
+      - name: the gate bites (negative controls)
+        run: php tools/self-test.php
+
+      - name: the release tag agrees with the manifest version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: php tools/validate-modules.php --tag="${GITHUB_REF_NAME}"
+
+  syntax:
+    name: php syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: php -l over every file under packages/
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS= read -r -d '' file; do
+            php -l "$file" > /dev/null || failed=1
+          done < <(find packages -name '*.php' -print0)
+          exit "$failed"
+
+  static:
+    name: phpstan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, pdo_sqlite
+          coverage: none
+
+      # A module is analysed inside a project that has the framework installed;
+      # its phpstan.neon resolves vendor/ and the project bootstrap from there.
+      - name: build the consumer project
+        run: bash tools/ci-consumer-project.sh "$RUNNER_TEMP/consumer"
+
+      - name: phpstan over every module that ships a config
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/consumer"
+          for dir in "$GITHUB_WORKSPACE"/packages/*/; do
+            module="$(basename "$dir")"
+            if [[ ! -f "$dir/phpstan.neon" ]]; then
+              echo "::notice::$module ships no phpstan.neon; skipped"
+              continue
+            fi
+            echo "--- phpstan $module"
+            vendor/bin/phpstan analyse \
+              -c "vendor/ixaya/manager-module-$module/phpstan.neon" \
+              --no-progress --memory-limit=1G
+          done

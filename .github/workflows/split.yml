@@ -1,0 +1,73 @@
+name: split
+
+# Packagist indexes a package from the root of a repository, so every module of
+# this monorepo is also pushed to its own Ixaya/manager-module-<name> repository.
+# That repository is a generated mirror: read it, never write it.
+#
+#   push to main            → every package's default branch is re-split and mirrored
+#   tag <module>-v<X.Y.Z>   → that one package's tag <X.Y.Z> is pushed (never forced)
+#
+# The key in SPLIT_SSH_KEY is a deploy key with write access to each package
+# repository. Without it the job fails before pushing anything.
+
+on:
+  push:
+    branches: [main]
+    tags: ['*-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  split:
+    name: split to package repositories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # subtree split walks the history of the prefix: a shallow clone cannot.
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: git identity
+        run: |
+          git config --global user.name "Ixaya"
+          git config --global user.email "gm@ixaya.com"
+
+      - name: git-subtree must be available
+        run: |
+          git subtree --help > /dev/null 2>&1 || {
+            sudo apt-get update
+            sudo apt-get install -y git-subtree
+          }
+
+      - name: deploy key
+        env:
+          SPLIT_SSH_KEY: ${{ secrets.SPLIT_SSH_KEY }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SPLIT_SSH_KEY" > "$HOME/.ssh/split"
+          chmod 600 "$HOME/.ssh/split"
+
+      - name: split
+        env:
+          SPLIT_SSH_KEY_FILE: /home/runner/.ssh/split
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            # A tag that disagrees with module.json never leaves the monorepo.
+            php tools/validate-modules.php --tag="$GITHUB_REF_NAME"
+            bash tools/split.sh "$GITHUB_REF_NAME"
+          else
+            bash tools/split.sh "$GITHUB_REF_NAME"
+          fi

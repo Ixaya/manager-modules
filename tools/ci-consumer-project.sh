@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+#
+# Build the consumer project a module's gates run inside.
+#
+# A Manager module is not a project: its PHPStan config, its PHPUnit config and
+# its tests all resolve against a project that has the framework installed. This
+# script builds that project from the framework's own sample/ scaffold, points
+# Composer at packages/ of this monorepo and installs every module in it, so the
+# gates run against the code in this repository and nothing else.
+#
+#   tools/ci-consumer-project.sh /tmp/consumer
+#   cd /tmp/consumer && vendor/bin/phpstan analyse -c vendor/ixaya/manager-module-wiki/phpstan.neon
+#
+# Environment:
+#   PHP_BIN                php binary (default: php)
+#   COMPOSER_BIN           composer binary or phar (default: composer)
+#   MGR_CONSTRAINT         framework constraint (default: ^2.5)
+#
+# The project it produces is disposable: nothing is committed from it.
+set -euo pipefail
+
+target="${1:-}"
+if [[ -z "$target" ]]; then
+    echo "usage: tools/ci-consumer-project.sh <target-dir>" >&2
+    exit 2
+fi
+
+php_bin="${PHP_BIN:-php}"
+composer_bin="${COMPOSER_BIN:-composer}"
+constraint="${MGR_CONSTRAINT:-^2.5}"
+monorepo="$(cd "$(dirname "$0")/.." && pwd)"
+mkdir -p "$target"
+target="$(cd "$target" && pwd)"
+
+run_composer() {
+    if [[ "$composer_bin" == *.phar ]]; then
+        "$php_bin" "$composer_bin" "$@"
+    else
+        "$composer_bin" "$@"
+    fi
+}
+
+prefer_install="${COMPOSER_PREFER_INSTALL:-dist}"
+
+# 1. A project that only asks for the framework: it brings sample/ with it.
+if [[ ! -f "$target/composer.json" ]]; then
+    cat > "$target/composer.json" <<JSON
+{
+    "name": "ixaya/modules-consumer",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "ixaya/manager": "$constraint"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": false,
+        "sort-packages": true
+    }
+}
+JSON
+fi
+
+echo "consumer: installing the framework in $target"
+run_composer --working-dir="$target" install --no-interaction --no-progress --prefer-install="$prefer_install"
+
+# 2. The scaffold a project copies once, from the package that just landed.
+echo "consumer: laying out sample/ over the project"
+cp -a "$target/vendor/ixaya/manager/sample/." "$target/"
+
+# 3. Every module of this monorepo, as a path repository.
+echo "consumer: installing the monorepo modules"
+for dir in "$monorepo"/packages/*/; do
+    module="$(basename "$dir")"
+    [[ -f "$dir/module.json" ]] || continue
+    run_composer --working-dir="$target" config "repositories.$module" path "$dir"
+    run_composer --working-dir="$target" require --no-interaction --no-progress --prefer-install="$prefer_install" \
+        "ixaya/manager-module-$module:@dev"
+done
+
+echo "consumer: ready in $target"
