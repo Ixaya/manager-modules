@@ -45,17 +45,22 @@ if [[ "$subtree_usage" != *"usage: git subtree"* ]]; then
 fi
 
 # Resolve the key for one module: the explicit file wins, otherwise the map.
+# The map's keys are written under one directory created by the main shell, so the
+# EXIT trap can remove them: a key written inside "$( )" would leak to /tmp.
 key_dir=""
+if [[ -z "${SPLIT_SSH_KEY_FILE:-}" && -n "${SPLIT_DEPLOY_KEYS:-}" ]]; then
+    key_dir="$(mktemp -d)"
+    chmod 700 "$key_dir"
+fi
 key_for() {
     local module="$1"
     if [[ -n "${SPLIT_SSH_KEY_FILE:-}" ]]; then
         printf '%s' "$SPLIT_SSH_KEY_FILE"
         return 0
     fi
-    if [[ -z "${SPLIT_DEPLOY_KEYS:-}" ]]; then
+    if [[ -z "$key_dir" ]]; then
         return 1
     fi
-    [[ -n "$key_dir" ]] || key_dir="$(mktemp -d)"
     local file="$key_dir/$module"
     "${PHP_BIN:-php}" -r '
         $map = json_decode((string) getenv("SPLIT_DEPLOY_KEYS"), true);
