@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-settings",
+	"description": "System settings for Manager: typed key/value configuration in the database, with scopes, an explicit resolution order, masked secrets and an audit trail.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "settings", "configuration", "secrets", "audit"],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-settings",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-settings/issues",
+		"source": "https://github.com/Ixaya/manager-module-settings"
+	}
+}
