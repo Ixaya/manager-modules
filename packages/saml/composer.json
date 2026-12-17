@@ -1,0 +1,26 @@
+{
+	"name": "ixaya/manager-module-saml",
+	"description": "SAML 2.0 Service Provider for Manager: SP-initiated and IdP-initiated login with XMLDSig validation, published SP metadata, IdP metadata consumption and assertion replay protection.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "saml", "sso", "saml2", "xmlseclibs", "php-saml"],
+	"require": {
+		"php": "^8.2",
+		"ext-dom": "*",
+		"ext-libxml": "*",
+		"ext-openssl": "*",
+		"ext-zlib": "*",
+		"onelogin/php-saml": "^4.6"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-saml",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-saml/issues",
+		"source": "https://github.com/Ixaya/manager-module-saml"
+	}
+}
