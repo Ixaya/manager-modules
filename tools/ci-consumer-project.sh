@@ -83,4 +83,18 @@ for dir in "$monorepo"/packages/*/; do
         "ixaya/manager-module-$module:@dev"
 done
 
+# 4. The HMVC loader and manager/tools resolve a module by directory name under
+# a module location, and 2.5.x does not look in vendor/ yet: link each package
+# where both of them find it (card t_ebc96500 will make this unnecessary).
+echo "consumer: linking the modules into application/modules"
+for dir in "$monorepo"/packages/*/; do
+    module="$(basename "$dir")"
+    [[ -f "$dir/module.json" ]] || continue
+    ln -sfn "../../vendor/ixaya/manager-module-$module" "$target/application/modules/$module"
+done
+
+# 5. bin/cli_run.sh ships placeholders (/usr/bin/php, /home/example/app/public).
+sed -i "s|^php_bin=.*|php_bin=$(command -v "$php_bin")|" "$target/bin/cli_run.sh"
+sed -i "s|^public_path=.*|public_path=$target/public|" "$target/bin/cli_run.sh"
+
 echo "consumer: ready in $target"
