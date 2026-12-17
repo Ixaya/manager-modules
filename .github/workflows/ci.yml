@@ -121,6 +121,12 @@ jobs:
       DB_COLLATION_CI: ''
       # case_insensitive migration fields need an ICU locale on PostgreSQL.
       DB_LOCALE_CI: es-x-icu
+      # A real project configures the framework's encryption key; settings refuses
+      # to store a secret without one, so the project under test needs the pair the
+      # module documents (aes-128 => 32 hex chars). Fixed on purpose: it is a
+      # fixture key for a disposable database, not a secret.
+      CF_ENCRYPTION_CIPHER: aes-128
+      CF_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef'
 
     steps:
       - uses: actions/checkout@v4
