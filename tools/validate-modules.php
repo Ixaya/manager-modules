@@ -394,7 +394,9 @@ function validateModule(string $dir, array $packages): void
     // migrations/ is optional, but a path by that name that is not a directory
     // is not "no migrations": it is a manifest that cannot be read, and the
     // guard in createdTables() would otherwise swallow it as an empty list.
-    if (file_exists($dir . '/migrations') && !is_dir($dir . '/migrations')) {
+    // A dangling symlink resolves to nothing, so file_exists() alone misses it.
+    $migrationsPath = $dir . '/migrations';
+    if (!is_dir($migrationsPath) && (file_exists($migrationsPath) || is_link($migrationsPath))) {
         problem($module, 'migrations', 'must be a directory');
     }
 

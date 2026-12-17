@@ -111,6 +111,14 @@ $cases[] = ['a migrations file instead of a directory is an error', static funct
     file_put_contents($tmp . '/packages/settings/migrations', "-- a regular file, not a directory\n");
 }, 'settings: migrations: must be a directory'];
 
+// A symlink named migrations/ that resolves to nothing is the same "not
+// traversable" case, and file_exists() is false for it, so the check has to
+// look at the link itself or it passes in silence again.
+$cases[] = ['a migrations symlink that points nowhere is an error', static function (string $tmp): void {
+    addNewModule($tmp, 'settings', static fn (array $m): array => $m);
+    symlink($tmp . '/packages/settings/nowhere', $tmp . '/packages/settings/migrations');
+}, 'settings: migrations: must be a directory'];
+
 // R5: a port without its interface does not count.
 $cases[] = ['a port needs contracts/{port}.php', static function (string $tmp): void {
     editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
