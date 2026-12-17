@@ -86,3 +86,73 @@ jobs:
               -c "vendor/ixaya/manager-module-$module/phpstan.neon" \
               --no-progress --memory-limit=1G
           done
+
+  suite:
+    name: phpunit suites
+    runs-on: ubuntu-latest
+
+    # A module's suite is an integration suite: it boots the project's framework
+    # and runs against a real database, whose schema is the framework's own
+    # migrations plus the module's.
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: manager
+          POSTGRES_PASSWORD: manager
+          POSTGRES_DB: manager_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U manager -d manager_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USER: manager
+      DB_PASS: manager
+      DB_NAME: manager_test
+      DB_DRIVER: postgre
+      DB_CHAR_SET: UTF8
+      DB_COLLATION: ''
+      DB_COLLATION_CI: ''
+      # case_insensitive migration fields need an ICU locale on PostgreSQL.
+      DB_LOCALE_CI: es-x-icu
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, pgsql
+          coverage: none
+
+      - name: build the consumer project
+        run: bash tools/ci-consumer-project.sh "$RUNNER_TEMP/consumer"
+
+      # framework migrations first, then every module's: without the wiki_*
+      # tables the suite cannot even boot.
+      - name: create the schema
+        working-directory: ${{ runner.temp }}/consumer
+        run: bash bin/cli_run.sh manager/tools migrate
+
+      - name: phpunit over every module that ships a suite
+        shell: bash
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          set -euo pipefail
+          for dir in "$GITHUB_WORKSPACE"/packages/*/; do
+            module="$(basename "$dir")"
+            if [[ ! -f "$dir/phpunit.xml" ]]; then
+              echo "::notice::$module ships no phpunit.xml; skipped"
+              continue
+            fi
+            echo "--- phpunit $module"
+            MGR_PROJECT_ROOT="$PWD" vendor/bin/phpunit \
+              -c "vendor/ixaya/manager-module-$module/phpunit.xml" \
+              --testdox --colors=never
+          done
