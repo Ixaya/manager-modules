@@ -1,7 +1,7 @@
 {
 	"name": "saml",
 	"contract": 1,
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"manager": "^2.5",
 	"title": "SAML 2.0 Service Provider",
 	"description": "SAML 2.0 Service Provider: signed assertion or response, SP- and IdP-initiated login, published SP metadata, encrypted assertions, anti-replay.",
