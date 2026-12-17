@@ -1,0 +1,2 @@
+# PHPUnit writes its result cache on every run; it is not part of the package.
+tests/.phpunit.cache/

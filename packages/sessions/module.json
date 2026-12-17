@@ -1,0 +1,10 @@
+{
+	"name": "sessions",
+	"contract": 1,
+	"version": "0.2.0",
+	"manager": "^2.5",
+	"title": "Sessions and devices",
+	"description": "Every successful sign-in becomes a row: active devices, login history, and closing one session without closing the others.",
+	"license": "MIT",
+	"tables": ["user_session"]
+}
