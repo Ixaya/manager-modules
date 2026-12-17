@@ -168,10 +168,21 @@ function satisfiesTerm(string $version, string $term): bool
     };
 }
 
-/** Every table literal a module's migrations create, per R4's heuristic. */
+/**
+ * Every table literal a module's migrations create, per R4's heuristic.
+ *
+ * migrations/ is optional in contract v1: `tables` is only required when there
+ * are migrations. A module without that directory creates no tables, so the
+ * answer is an empty list — constructing the iterator anyway throws
+ * UnexpectedValueException (exit 255) and hides the manifest errors the gate
+ * exists to name.
+ */
 function createdTables(string $moduleDir): array
 {
     $tables = [];
+    if (!is_dir($moduleDir . '/migrations')) {
+        return $tables;
+    }
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($moduleDir . '/migrations', FilesystemIterator::SKIP_DOTS)
     );

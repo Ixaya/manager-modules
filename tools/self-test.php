@@ -89,6 +89,20 @@ $cases[] = ['a module that creates tables declares no prefix', static function (
     });
 }, 'wiki: tables: migrations create tables but no prefix is declared'];
 
+// A new module is not obliged to bring migrations: contract v1 makes them
+// optional. The gate used to die on that (RecursiveDirectoryIterator over a
+// missing directory, exit 255) and stopped naming the fields that were wrong.
+$cases[] = ['a new module without migrations passes', static function (string $tmp): void {
+    addNewModule($tmp, 'settings', static fn (array $m): array => $m);
+}, '0 error(s) over 3 module(s)'];
+
+$cases[] = ['a new module without migrations still names the broken field', static function (string $tmp): void {
+    addNewModule($tmp, 'settings', static function (array $m): array {
+        $m['future_field'] = true;
+        return $m;
+    });
+}, 'settings: future_field: unknown field'];
+
 // R5: a port without its interface does not count.
 $cases[] = ['a port needs contracts/{port}.php', static function (string $tmp): void {
     editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
@@ -142,6 +156,37 @@ function editJson(string $path, callable $mutator): void
     file_put_contents($path, json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
 }
 
+/**
+ * Writes a whole new package under packages/<name>/ — the path a brand new
+ * module takes. It deliberately carries no migrations/, which is legal v1.
+ */
+function addNewModule(string $tmp, string $name, callable $mutator): void
+{
+    $dir = $tmp . '/packages/' . $name;
+    @mkdir($dir, 0777, true);
+    $manifest = $mutator([
+        'name' => $name,
+        'contract' => 1,
+        'version' => '0.1.0',
+        'manager' => '^2.5',
+        'title' => ucfirst($name),
+        'description' => 'A module with no migrations of its own.',
+        'license' => 'MIT',
+    ]);
+    file_put_contents(
+        $dir . '/module.json',
+        json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n"
+    );
+    file_put_contents(
+        $dir . '/composer.json',
+        json_encode([
+            'name' => 'ixaya/manager-module-' . $name,
+            'type' => 'ixaya-manager-module',
+            'require' => ['php' => '^8.2'],
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n"
+    );
+}
+
 function copyTree(string $from, string $to): void
 {
     @mkdir($to, 0777, true);
@@ -157,6 +202,21 @@ function copyTree(string $from, string $to): void
             copy($source, $target);
         }
     }
+}
+
+function removeTree(string $path): void
+{
+    if (!is_dir($path)) {
+        return;
+    }
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($iterator as $entry) {
+        $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+    }
+    rmdir($path);
 }
 
 function runGate(string $gate, array $arguments): array
@@ -181,6 +241,9 @@ $index = 0;
 
 foreach ($cases as [$name, $mutate, $expected]) {
     $index++;
+    // Each case starts from a clean copy: a case that adds a whole module must
+    // not leak it into the next one.
+    removeTree($scratch . '/packages');
     copyTree($root . '/packages', $scratch . '/packages');
     $mutate($scratch);
     $arguments = [];
@@ -189,7 +252,9 @@ foreach ($cases as [$name, $mutate, $expected]) {
     }
     [$status, $output] = runGate($scratch . '/tools/validate-modules.php', $arguments);
 
-    $wantsFailure = !str_contains($name, 'untouched');
+    // The expectation says who must pass: expecting the "0 error(s)" summary
+    // means exit 0, anything else means the gate has to fail.
+    $wantsFailure = !str_contains($expected, '0 error(s) over');
     $statusOk = $wantsFailure ? $status === 1 : $status === 0;
     $messageOk = str_contains($output, $expected);
 
