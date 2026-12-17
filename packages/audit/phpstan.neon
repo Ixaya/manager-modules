@@ -1,0 +1,22 @@
+parameters:
+    level: 5
+    paths:
+        - libraries
+        - models
+        - controllers
+        - config
+        - migrations
+        - tests
+    bootstrapFiles:
+        - %currentWorkingDirectory%/vendor/autoload.php
+        - %currentWorkingDirectory%/phpstan-bootstrap.php
+    scanDirectories:
+        - %currentWorkingDirectory%/application
+        - %currentWorkingDirectory%/tests/support
+        - %currentWorkingDirectory%/vendor/ixaya/manager/system
+        - %currentWorkingDirectory%/vendor/nielbuys/framework/system
+    scanFiles:
+        - %currentWorkingDirectory%/public/index.php
+    ignoreErrors:
+        # A library reaches its loaded models as $this->CI->audit_event.
+        - identifier: property.notFound

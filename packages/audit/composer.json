@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-audit",
+	"description": "Audit trail for Manager: an append-only record of who did what and when, with filters, JSON/CSV export, its own permission and an optional hash chain.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "audit", "audit-trail", "compliance", "append-only"],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-audit",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-audit/issues",
+		"source": "https://github.com/Ixaya/manager-module-audit"
+	}
+}
