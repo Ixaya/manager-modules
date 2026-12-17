@@ -53,7 +53,8 @@ if [[ ! -f "$target/composer.json" ]]; then
         "ixaya/manager": "$constraint"
     },
     "require-dev": {
-        "phpstan/phpstan": "^2.1"
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^12.0"
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
