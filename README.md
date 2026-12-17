@@ -74,9 +74,11 @@ run when a module already in `packages/` has no key there, rather than ship a ma
 that would break that module's split. It is idempotent and prints no key material.
 
 One step stays manual because it needs a browser session: submitting the package
-on Packagist — `https://packagist.org/packages/submit`, then the GitHub service
-hook on the package's settings page. The script prints that URL, and the tag is
-indexed on the next release.
+on Packagist — `https://packagist.org/packages/submit`. That single submission also
+wires the GitHub service hook (`https://packagist.org/api/github`, events `push`
+and `repository_advisory`), so nothing else has to be added by hand: measured on
+`rbac` and `passkeys`, the hook appeared on both repositories right after the
+submission. The script prints the URL.
 
 ## Release
 

@@ -178,8 +178,9 @@ Two of the three steps are done. The third is manual, in a browser:
   1. https://packagist.org/packages/submit
      → paste  https://github.com/$repo  → Submit
 
-  2. on the package page, "Settings" → the GitHub service hook, and add it to
-     $repo  with events \`push\` and \`repository_advisory\`
+  That submission also installs the GitHub service hook
+  (https://packagist.org/api/github, events push + repository_advisory), so no
+  hook has to be added by hand: measured on rbac and passkeys, 17-dic-2026.
 
 Then write the module itself: packages/$name/ in this monorepo, and
 \`$php tools/validate-modules.php\` must print 0 error(s).
