@@ -15,6 +15,15 @@ declare(strict_types=1);
 
 /** @var list<array{0: string, 1: callable, 2: string}> $cases */
 $cases = [];
+
+// The cases run against a copy of *this* tree, so the module count they assert
+// has to follow it: a case that adds one module expects the count plus one.
+$packageDirectories = 0;
+foreach (scandir(dirname(__DIR__) . '/packages') ?: [] as $entry) {
+    if ($entry !== '.' && $entry !== '..' && is_dir(dirname(__DIR__) . '/packages/' . $entry)) {
+        $packageDirectories++;
+    }
+}
 $cases[] = ['an untouched tree passes', static function (string $tmp): void {
 }, '0 error(s) over'];
 
@@ -94,7 +103,7 @@ $cases[] = ['a module that creates tables declares no prefix', static function (
 // missing directory, exit 255) and stopped naming the fields that were wrong.
 $cases[] = ['a new module without migrations passes', static function (string $tmp): void {
     addNewModule($tmp, 'settings', static fn (array $m): array => $m);
-}, '0 error(s) over 3 module(s)'];
+}, '0 error(s) over ' . ($packageDirectories + 1) . ' module(s)'];
 
 $cases[] = ['a new module without migrations still names the broken field', static function (string $tmp): void {
     addNewModule($tmp, 'settings', static function (array $m): array {
