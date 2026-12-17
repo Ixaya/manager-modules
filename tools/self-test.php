@@ -10,11 +10,22 @@ declare(strict_types=1);
  * there and asserts the exit code and the message. Nothing under packages/ in
  * this tree is touched.
  *
+ * The module the fixture cases add is named from the reserved `self_test_`
+ * prefix (PROBE_MODULE), never after a real package: a fixture called like a
+ * real module measures that module instead of the fixture, which is how
+ * `settings` broke three cases the day packages/settings landed. The second case
+ * below fails the run if packages/ ever takes the name.
+ *
  * Usage: php tools/self-test.php
  */
 
 /** @var list<array{0: string, 1: callable, 2: string}> $cases */
 $cases = [];
+
+// The fixture module the cases below add under packages/. `self_test_` is
+// reserved for this script: no module may carry it, and the case below fails
+// the run by name if one ever does.
+const PROBE_MODULE = 'self_test_probe';
 
 // The cases run against a copy of *this* tree, so the module count they assert
 // has to follow it: a case that adds one module expects the count plus one.
@@ -26,6 +37,19 @@ foreach (scandir(dirname(__DIR__) . '/packages') ?: [] as $entry) {
 }
 $cases[] = ['an untouched tree passes', static function (string $tmp): void {
 }, '0 error(s) over'];
+
+// The fixture cases write into packages/<PROBE_MODULE>/ on a copy of this tree,
+// so the name has to be free here. A collision is not a module that breaks the
+// contract — it is this script measuring the wrong thing — so it is reported by
+// name instead of being renamed away: a silent collision is a lying case.
+$cases[] = ['the fixture module name is free in packages/', static function (string $tmp): void {
+    if (is_dir($tmp . '/packages/' . PROBE_MODULE)) {
+        throw new RuntimeException(
+            'packages/' . PROBE_MODULE . ' exists, so the fixture cases would measure that '
+            . 'module instead of the fixture; rename the package or PROBE_MODULE'
+        );
+    }
+}, '0 error(s) over ' . $packageDirectories . ' module(s)'];
 
 $cases[] = ['an unknown field is an error, not ignored', static function (string $tmp): void {
     editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
@@ -102,31 +126,31 @@ $cases[] = ['a module that creates tables declares no prefix', static function (
 // optional. The gate used to die on that (RecursiveDirectoryIterator over a
 // missing directory, exit 255) and stopped naming the fields that were wrong.
 $cases[] = ['a new module without migrations passes', static function (string $tmp): void {
-    addNewModule($tmp, 'settings', static fn (array $m): array => $m);
+    addNewModule($tmp, PROBE_MODULE, static fn (array $m): array => $m);
 }, '0 error(s) over ' . ($packageDirectories + 1) . ' module(s)'];
 
 $cases[] = ['a new module without migrations still names the broken field', static function (string $tmp): void {
-    addNewModule($tmp, 'settings', static function (array $m): array {
+    addNewModule($tmp, PROBE_MODULE, static function (array $m): array {
         $m['future_field'] = true;
         return $m;
     });
-}, 'settings: future_field: unknown field'];
+}, PROBE_MODULE . ': future_field: unknown field'];
 
 // The other half of that guard: a path named migrations/ that is not a
 // directory is not "no migrations". It used to die with exit 255; with the
 // is_dir() guard it would pass silently, which is the same defect inverted.
 $cases[] = ['a migrations file instead of a directory is an error', static function (string $tmp): void {
-    addNewModule($tmp, 'settings', static fn (array $m): array => $m);
-    file_put_contents($tmp . '/packages/settings/migrations', "-- a regular file, not a directory\n");
-}, 'settings: migrations: must be a directory'];
+    addNewModule($tmp, PROBE_MODULE, static fn (array $m): array => $m);
+    file_put_contents($tmp . '/packages/' . PROBE_MODULE . '/migrations', "-- a regular file, not a directory\n");
+}, PROBE_MODULE . ': migrations: must be a directory'];
 
 // A symlink named migrations/ that resolves to nothing is the same "not
 // traversable" case, and file_exists() is false for it, so the check has to
 // look at the link itself or it passes in silence again.
 $cases[] = ['a migrations symlink that points nowhere is an error', static function (string $tmp): void {
-    addNewModule($tmp, 'settings', static fn (array $m): array => $m);
-    symlink($tmp . '/packages/settings/nowhere', $tmp . '/packages/settings/migrations');
-}, 'settings: migrations: must be a directory'];
+    addNewModule($tmp, PROBE_MODULE, static fn (array $m): array => $m);
+    symlink($tmp . '/packages/' . PROBE_MODULE . '/nowhere', $tmp . '/packages/' . PROBE_MODULE . '/migrations');
+}, PROBE_MODULE . ': migrations: must be a directory'];
 
 // R5: a port without its interface does not count.
 $cases[] = ['a port needs contracts/{port}.php', static function (string $tmp): void {
@@ -184,11 +208,17 @@ function editJson(string $path, callable $mutator): void
 /**
  * Writes a whole new package under packages/<name>/ — the path a brand new
  * module takes. It deliberately carries no migrations/, which is legal v1.
+ *
+ * Refuses an existing directory: a suppressed mkdir() would write module.json
+ * over the real module, and the case would pass while measuring it.
  */
 function addNewModule(string $tmp, string $name, callable $mutator): void
 {
     $dir = $tmp . '/packages/' . $name;
-    @mkdir($dir, 0777, true);
+    if (is_dir($dir)) {
+        throw new RuntimeException('packages/' . $name . ' already exists: the fixture would overwrite it');
+    }
+    mkdir($dir, 0777, true);
     $manifest = $mutator([
         'name' => $name,
         'contract' => 1,
@@ -270,7 +300,16 @@ foreach ($cases as [$name, $mutate, $expected]) {
     // not leak it into the next one.
     removeTree($scratch . '/packages');
     copyTree($root . '/packages', $scratch . '/packages');
-    $mutate($scratch);
+    // A case can refuse to set up (the probe name is taken, the fixture would
+    // overwrite a real module). That is not the gate failing: it is this
+    // instrument measuring the wrong tree, and it is reported as such.
+    try {
+        $mutate($scratch);
+    } catch (RuntimeException $exception) {
+        $failures++;
+        printf("FAIL %2d  %s (instrument: %s)\n", $index, $name, $exception->getMessage());
+        continue;
+    }
     $arguments = [];
     if (str_contains($name, 'release tag')) {
         $arguments[] = '--tag=demo-v9.9.9';
