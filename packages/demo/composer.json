@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-demo",
+	"description": "Reference manager-module: one route, one migration with its reverse, one permission and ES/EN strings.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "demo", "reference"],
+	"require": {
+		"php": "^8.2"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-demo",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-demo/issues",
+		"source": "https://github.com/Ixaya/manager-module-demo"
+	}
+}

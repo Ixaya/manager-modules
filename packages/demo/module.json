@@ -1,0 +1,10 @@
+{
+	"name": "demo",
+	"contract": 1,
+	"version": "0.1.4",
+	"manager": "^2.5",
+	"title": "Module demo",
+	"description": "One route, one migration with its reverse, one permission and two language files: the lifecycle, nothing else.",
+	"license": "MIT",
+	"tables": ["demo_"]
+}
