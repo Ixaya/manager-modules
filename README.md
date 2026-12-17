@@ -1,0 +1,127 @@
+# Ixaya/manager-modules
+
+The first-party [Ixaya Manager](https://github.com/Ixaya/Manager) modules, in one
+repository. This is the source of truth: the modules are written here, gated here
+and released from here.
+
+## Why one repository
+
+A module has to be a Composer package installable on its own — `composer require
+ixaya/manager-module-wiki` — and Packagist only indexes a package from the root of
+a repository. That is the whole constraint. It does not say "one repository per
+module"; it says "one package per module". This monorepo satisfies it by splitting
+each `packages/<name>/` out to `Ixaya/manager-module-<name>`, which is what Packagist
+already indexes. It is how Symfony ships its components.
+
+What it buys:
+
+- **Atomic changes across modules.** Changing the identity contract touches `oidc`
+  and `saml` in the same commit, reviewed once.
+- **One CI.** One workflow, one convention of tags, one place to look.
+- **One place to search.** `git log -- packages/wiki` is the history of the wiki.
+
+What it costs: the split has to exist before a module is published (it does — see
+[Release](#release)), and a published package's repository is a mirror you must
+never edit by hand.
+
+## Layout
+
+```
+packages/<name>/        one Composer package, one Manager module
+  module.json           the manifest: contract v1
+  composer.json         the package: type ixaya-manager-module
+  README.md             what it is, for the consumer
+  src?                  the module's own directories (libraries/, models/, …)
+  tests/                the suite, run inside a consumer project
+  phpstan.neon          the static-analysis config, when the module ships one
+tools/
+  validate-modules.php  the contract v1 gate
+  self-test.php         proves the gate fails on a broken manifest
+  ci-consumer-project.sh  builds the project the gates run inside
+  split.sh              the split, run by the split workflow
+```
+
+The directory name **is** the module name: `packages/wiki/module.json` declares
+`"name": "wiki"`, and the gate refuses anything else.
+
+## Adding a module
+
+1. `mkdir packages/<name>`, write `module.json`, `composer.json`, `README.md` and
+   the module's directories. The manifest fields and their rules are the
+   [module contract v1](https://manager.ixaya.org/modules/contract); the shortest
+   honest reference is `packages/demo`.
+2. `php tools/validate-modules.php` — it must print `0 error(s)`.
+3. Commit to `main`. The gate runs on every push and on every pull request.
+
+Do not create a repository by hand. The package repository appears with the first
+split; banks of empty repositories are what this repository replaced.
+
+## Release
+
+A release is a tag here, and the tag is the release note.
+
+```bash
+# 1. the version in the manifest, e.g. packages/wiki/module.json: "0.4.0" → "0.4.1"
+# 2. the changelog entry, for the person consuming the package
+git commit -am "Release 0.4.1: …"
+git tag -a wiki-v0.4.1 -m "manager-module-wiki 0.4.1"
+git push origin main refs/tags/wiki-v0.4.1
+```
+
+What happens then, with no other step:
+
+| Step | What it does |
+|---|---|
+| `ci` → `contract v1 gate` | refuses the tag if `module.json` does not say `0.4.1` |
+| `split` → `tools/split.sh wiki-v0.4.1` | splits `packages/wiki` at that tag and pushes `refs/tags/0.4.1` to `Ixaya/manager-module-wiki` |
+| Packagist | the repository's webhook fires, Packagist indexes `0.4.1`, `composer require` sees it |
+
+Tags are `<module>-v<MAJOR.MINOR.PATCH>`. A plain `0.4.1` tag is not a release: it
+names a version without naming the module, and eleven modules share one tag
+namespace here.
+
+A published version tag in a package repository is **never** rewritten. If the tag
+already exists there, the split fails — that is deliberate: bump the version.
+
+## What the split produces
+
+`packages/wiki/` becomes the whole tree of `Ixaya/manager-module-wiki`:
+
+- its default branch (`main`) is `git subtree split -P packages/wiki main`, force-pushed
+  on every push to `main` here. It is a mirror; commits made there are lost on the
+  next split.
+- its tags are the released versions, pushed without `--force`.
+- its history is the history of that directory, including the commits from before
+  the module moved into this monorepo (subtree kept them).
+- `composer.json` keeps `homepage`/`support` pointing at the package repository,
+  because that is the URL a consumer opens.
+
+## The gates
+
+`php tools/validate-modules.php` enforces contract v1 on every manifest: the
+required fields, the regex rules, unknown fields as errors, `requires` against the
+versions in this monorepo, `provides` against `contracts/`, the declared table
+prefixes against what the migrations create (R4), and the package side of the
+contract in `composer.json`. Output is `module: field: reason`, one line per
+problem, the same shape as `manager/tools modules verify`, and the exit code is 1
+when anything fails.
+
+`php tools/self-test.php` is the reason to trust it: eighteen cases, each one a
+broken manifest in a scratch copy, asserting that the gate fails and names the
+field.
+
+`phpstan` runs over every module that ships a `phpstan.neon`, inside a consumer
+project built by `tools/ci-consumer-project.sh`.
+
+**Not gated yet:** the PHPUnit suites. A module's tests need a project with a
+database, and that harness is not in this repository yet. Until it lands, a green
+run here says the manifest and the types are sound, not that the module works.
+The package repositories did not have this gate either, so nothing regressed — but
+it is the next thing to close.
+
+## History
+
+`packages/demo` and `packages/wiki` were moved here from their own repositories
+with `git subtree add`, so their history came along: `git log -- packages/wiki`
+goes back to the first commit of the wiki. Their repositories stay public and keep
+their published tags; from now on they are generated mirrors.
