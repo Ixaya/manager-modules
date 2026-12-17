@@ -53,8 +53,22 @@ The directory name **is** the module name: `packages/wiki/module.json` declares
 2. `php tools/validate-modules.php` — it must print `0 error(s)`.
 3. Commit to `main`. The gate runs on every push and on every pull request.
 
-Do not create a repository by hand. The package repository appears with the first
-split; banks of empty repositories are what this repository replaced.
+Writing a module is a directory and a commit, not a repository: the package
+repository is created once and then written by the split.
+
+There is one thing the first split cannot do by itself: push to a repository that
+does not exist yet. A new module therefore needs a one-time wiring before its
+first release — **it is the only step that is not a commit**:
+
+1. create the empty `Ixaya/manager-module-<name>` repository;
+2. add a deploy key with write access to it and its private half to the
+   `SPLIT_DEPLOY_KEYS` secret, which is a JSON map `{module: private key}` (one key
+   per repository: GitHub refuses to reuse a key in two repositories);
+3. submit the package on Packagist (the webhook is added there and fires on the
+   next tag).
+
+Packing those three into one command is pending; until then it is a platform task,
+not a developer task.
 
 ## Release
 
