@@ -169,13 +169,12 @@ repository already had — `7cf6ee83ae2b` and `28a283c7553f` — so the first
 mirroring was a fast-forward, not a rewrite. The documentation commit that follows
 the import is what moves the mirror forward.
 
-The five remaining modules came in the same way on 17-dic-2026, each from the tip
+The four remaining modules came in the same way on 17-dic-2026, each from the tip
 of its package repository and each after its owner made it publishable:
 
 | module | imported from | why it was not here before |
 |---|---|---|
 | `saml` | `75f8452` (`release/0.1.0`) | its `description` was 211 characters; contract v1 allows 160, so the owner shortened it to 143 (released as 0.1.1) |
-| `oidc` | `607f8e5` (`release/0.1.0`) | shipped as a container; flattened to the package root (0.2.0) |
 | `sessions` | `226fb92` (`release/0.1.0`) | shipped as a container; flattened to the package root (0.2.0) |
 | `settings` | `062d4b9` (`release/0.1.0`) | shipped as a container; flattened to the package root (0.2.0) |
 | `audit` | `846029c` (`release/0.1.1`) | shipped as a container; flattened to the package root (0.2.0). The tip was `release/0.1.1`, not the default branch |
@@ -183,8 +182,17 @@ of its package repository and each after its owner made it publishable:
 Each split reproduced the commit its repository already had, so the first
 mirroring of each was a fast-forward; the documentation commit that follows every
 import is what moves the mirror forward, and it is what each release tag here
-points at. All nine modules live here now: `packages/demo`, `wiki`, `rbac`,
-`passkeys`, `saml`, `oidc`, `sessions`, `settings` and `audit`. Their package
+points at. Eight modules live here now: `packages/demo`, `wiki`, `rbac`,
+`passkeys`, `saml`, `sessions`, `settings` and `audit`. Their package
 repositories stay public, keep every tag they published, and are generated
 mirrors from now on.
+
+`oidc` is the ninth and it is **not** imported yet, for one measured reason: its
+suite drives `MGR_Auth`, the framework's authorization seam, and no
+`ixaya/manager` release ships that class — `2.5.2` has no
+`system/libraries/MGR_Auth.php`, and neither has any other tag or branch of the
+framework repository. The seam exists only as an approved patch on the board.
+Importing `oidc` before the seam ships would turn this repository's CI red on a
+dependency that is not the module's to fix, so it lands when the seam does —
+`0.2.0` is already flattened and waiting in its own repository.
 
