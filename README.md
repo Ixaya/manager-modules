@@ -136,11 +136,12 @@ module and the field.
 `phpstan` runs over every module that ships a `phpstan.neon`, inside a consumer
 project built by `tools/ci-consumer-project.sh`.
 
-**Not gated yet:** the PHPUnit suites. A module's tests need a project with a
-database, and that harness is not in this repository yet. Until it lands, a green
-run here says the manifest and the types are sound, not that the module works.
-The package repositories did not have this gate either, so nothing regressed — but
-it is the next thing to close.
+`phpunit` runs every module's suite in that same consumer project, against a
+PostgreSQL service: the framework's migrations and the module's own are applied
+first, then `MGR_PROJECT_ROOT=$PWD vendor/bin/phpunit -c
+vendor/ixaya/manager-module-<name>/phpunit.xml` decides the job. A module that
+ships no `phpunit.xml` is reported as a notice — not as a pass and not as a
+failure.
 
 ## History
 
