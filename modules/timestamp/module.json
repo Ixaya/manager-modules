@@ -1,0 +1,10 @@
+{
+	"name": "timestamp",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Timestamp seals",
+	"description": "RFC 3161 timestamp seals kept byte for byte over the shared ixaya/rfc3161 client: TSA settings, append-only storage, CLI and list screen.",
+	"license": "MIT",
+	"tables": ["timestamp_seal"]
+}

@@ -1,0 +1,24 @@
+{
+	"name": "ixaya/manager-module-timestamp",
+	"description": "RFC 3161 timestamp seals for Manager: TSA settings, append-only storage of the token exactly as the TSA issued it, a CLI and a list screen.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "timestamp", "rfc3161", "nom-151", "time-stamping", "append-only"],
+	"require": {
+		"php": "^8.3",
+		"ext-curl": "*",
+		"ext-hash": "*",
+		"ixaya/rfc3161": "^0.1"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-timestamp",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-timestamp/issues",
+		"source": "https://github.com/Ixaya/manager-module-timestamp"
+	}
+}
