@@ -51,8 +51,7 @@ tools/
   validate-modules.php  the contract v1 gate
   self-test.php         proves the gate fails on a broken manifest
   ci-consumer-project.sh  builds the project the gates run inside
-  split.sh              the split, run by the split workflow
-  new-module.sh         creates a package repo + its deploy key, rebuilds SPLIT_DEPLOY_KEYS
+  new-module.sh         scaffolds modules/<name>/ with its manifest and composer.json
 ```
 
 The directory name **is** the module name: `modules/wiki/module.json` declares
@@ -76,31 +75,15 @@ they came in (see [History](#history)).
 2. `php tools/validate-modules.php` — it must print `0 error(s)`.
 3. Commit to `main`. The gate runs on every push and on every pull request.
 
-Writing a module is a directory and a commit, not a repository: the package
-repository is created once and then written by the split.
+Writing a module is a directory and a commit. No repository is created, no deploy
+key is issued and no secret is kept: the module lives, is reviewed and ships from
+this tree. A project picks it up with the `path` repository shown above, or copies
+the directory into its own `application/`, which the module contract already
+contemplates.
 
-There is one thing the first split cannot do by itself: push to a repository that
-does not exist yet. A new module therefore needs a one-time wiring before its
-first release:
-
-```bash
-GITHUB_TOKEN=… IXAYA_MODULE_KEYS=~/.ixaya/module-deploy-keys tools/new-module.sh <name>
-```
-
-It creates `Ixaya/manager-module-<name>`, generates that repository's deploy key,
-adds it with write access, and rebuilds the `SPLIT_DEPLOY_KEYS` secret — a JSON
-map `{module: private key}`, one key per repository, because GitHub refuses to
-reuse a key in two. The secret cannot be read back, so the map is always rebuilt
-whole from the key directory (`IXAYA_MODULE_KEYS`, mode 700): the script refuses to
-run when a module already in `modules/` has no key there, rather than ship a map
-that would break that module's split. It is idempotent and prints no key material.
-
-One step stays manual because it needs a browser session: submitting the package
-on Packagist — `https://packagist.org/packages/submit`. That single submission also
-wires the GitHub service hook (`https://packagist.org/api/github`, events `push`
-and `repository_advisory`), so nothing else has to be added by hand: measured on
-`rbac` and `passkeys`, the hook appeared on both repositories right after the
-submission. The script prints the URL.
+If a module ever has to be published to a registry, that is a decision taken then,
+with its own cost. It does not change how a module is written, and it is not a
+reason to bring back a repository per module.
 
 ## Release
 
@@ -119,28 +102,13 @@ What happens then, with no other step:
 | Step | What it does |
 |---|---|
 | `ci` → `contract v1 gate` | refuses the tag if `module.json` does not say `0.4.1` |
-| `split` → `tools/split.sh wiki-v0.4.1` | splits `modules/wiki` at that tag and pushes `refs/tags/0.4.1` to `Ixaya/manager-module-wiki` |
-| Packagist | the repository's webhook fires, Packagist indexes `0.4.1`, `composer require` sees it |
 
 Tags are `<module>-v<MAJOR.MINOR.PATCH>`. A plain `0.4.1` tag is not a release: it
 names a version without naming the module, and nine modules share one tag
 namespace here.
 
-A published version tag in a package repository is **never** rewritten. If the tag
-already exists there, the split fails — that is deliberate: bump the version.
-
-## What the split produces
-
-`modules/wiki/` becomes the whole tree of `Ixaya/manager-module-wiki`:
-
-- its default branch (`main`) is `git subtree split -P modules/wiki main`, force-pushed
-  on every push to `main` here. It is a mirror; commits made there are lost on the
-  next split.
-- its tags are the released versions, pushed without `--force`.
-- its history is the history of that directory, including the commits from before
-  the module moved into this monorepo (subtree kept them).
-- `composer.json` keeps `homepage`/`support` pointing at the package repository,
-  because that is the URL a consumer opens.
+A published version tag is **never** moved. If `wiki-v0.4.1` already exists, the
+release is a new version, not a rewrite: bump it.
 
 ## The gates
 
