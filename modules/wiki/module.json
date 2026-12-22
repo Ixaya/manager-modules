@@ -6,5 +6,9 @@
 	"title": "Wiki",
 	"description": "Hierarchical Markdown pages with append-only revisions, full-text search, backlinks and per-page attachments.",
 	"license": "MIT",
-	"tables": ["wiki_"]
+	"tables": ["wiki_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 340 },
+		"categories": ["content"]
+	}
 }

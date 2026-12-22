@@ -6,5 +6,9 @@
 	"title": "Module demo",
 	"description": "One route, one migration with its reverse, one permission and two language files: the lifecycle, nothing else.",
 	"license": "MIT",
-	"tables": ["demo_"]
+	"tables": ["demo_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 286 },
+		"categories": ["platform"]
+	}
 }

@@ -6,5 +6,9 @@
 	"title": "OpenID Connect sign-in",
 	"description": "Authorization code + PKCE against any OpenID Connect provider, with its groups feeding the existing RBAC.",
 	"license": "MIT",
-	"tables": ["oidc_"]
+	"tables": ["oidc_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 267 },
+		"categories": ["identity"]
+	}
 }

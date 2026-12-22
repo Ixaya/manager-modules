@@ -6,5 +6,9 @@
 	"title": "SAML 2.0 Service Provider",
 	"description": "SAML 2.0 Service Provider: signed assertion or response, SP- and IdP-initiated login, published SP metadata, encrypted assertions, anti-replay.",
 	"license": "MIT",
-	"tables": ["saml_"]
+	"tables": ["saml_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 314 },
+		"categories": ["identity"]
+	}
 }

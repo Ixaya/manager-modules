@@ -6,5 +6,9 @@
 	"title": "Passkeys (WebAuthn)",
 	"description": "Register a passkey once, then sign in with it — with or without a username — as a second factor or as the primary login.",
 	"license": "MIT",
-	"tables": ["passkey_"]
+	"tables": ["passkey_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 257 },
+		"categories": ["identity"]
+	}
 }

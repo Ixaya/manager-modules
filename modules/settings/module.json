@@ -6,5 +6,9 @@
 	"title": "System settings",
 	"description": "Typed key/value settings with scopes, an explicit resolution order, masked secrets and an audit trail.",
 	"license": "MIT",
-	"tables": ["settings_"]
+	"tables": ["settings_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 340 },
+		"categories": ["operations"]
+	}
 }

@@ -6,5 +6,9 @@
 	"title": "Sessions and devices",
 	"description": "Every successful sign-in becomes a row: active devices, login history, and closing one session without closing the others.",
 	"license": "MIT",
-	"tables": ["user_session"]
+	"tables": ["user_session"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 486 },
+		"categories": ["identity"]
+	}
 }

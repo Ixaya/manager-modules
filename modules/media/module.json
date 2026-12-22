@@ -6,5 +6,9 @@
 	"title": "Media library",
 	"description": "Upload, list, search, rename and delete files, with configured image variants and permission-checked serving.",
 	"license": "MIT",
-	"tables": ["media_"]
+	"tables": ["media_"],
+	"catalog": {
+		"icon": { "path": "assets/icon.svg", "bytes": 343 },
+		"categories": ["content"]
+	}
 }
