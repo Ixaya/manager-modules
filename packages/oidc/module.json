@@ -1,0 +1,10 @@
+{
+	"name": "oidc",
+	"contract": 1,
+	"version": "0.2.1",
+	"manager": "^2.5",
+	"title": "OpenID Connect sign-in",
+	"description": "Authorization code + PKCE against any OpenID Connect provider, with its groups feeding the existing RBAC.",
+	"license": "MIT",
+	"tables": ["oidc_"]
+}
