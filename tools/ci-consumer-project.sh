@@ -5,7 +5,7 @@
 # A Manager module is not a project: its PHPStan config, its PHPUnit config and
 # its tests all resolve against a project that has the framework installed. This
 # script builds that project from the framework's own sample/ scaffold, points
-# Composer at packages/ of this monorepo and installs every module in it, so the
+# Composer at modules/ of this monorepo and installs every module in it, so the
 # gates run against the code in this repository and nothing else.
 #
 #   tools/ci-consumer-project.sh /tmp/consumer
@@ -75,7 +75,7 @@ cp -a "$target/vendor/ixaya/manager/sample/." "$target/"
 
 # 3. Every module of this monorepo, as a path repository.
 echo "consumer: installing the monorepo modules"
-for dir in "$monorepo"/packages/*/; do
+for dir in "$monorepo"/modules/*/; do
     module="$(basename "$dir")"
     [[ -f "$dir/module.json" ]] || continue
     run_composer --working-dir="$target" config "repositories.$module" path "$dir"
@@ -87,7 +87,7 @@ done
 # a module location, and 2.5.x does not look in vendor/ yet: link each package
 # where both of them find it (card t_ebc96500 will make this unnecessary).
 echo "consumer: linking the modules into application/modules"
-for dir in "$monorepo"/packages/*/; do
+for dir in "$monorepo"/modules/*/; do
     module="$(basename "$dir")"
     [[ -f "$dir/module.json" ]] || continue
     ln -sfn "../../vendor/ixaya/manager-module-$module" "$target/application/modules/$module"

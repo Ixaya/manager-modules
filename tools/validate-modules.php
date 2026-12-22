@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Contract v1 gate for the modules in this monorepo.
  *
- * Every directory under packages/ that carries a module.json is validated
+ * Every directory under modules/ that carries a module.json is validated
  * against the module contract v1 (see https://manager.ixaya.org/modules/contract).
  * The rules that need no database and no consumer project are enforced here:
  *
@@ -470,7 +470,7 @@ foreach (array_slice($argv, 1) as $argument) {
 
 $packagesDir = $root . '/packages';
 if (!is_dir($packagesDir)) {
-    fwrite(STDERR, "no packages/ directory at " . $root . "\n");
+    fwrite(STDERR, "no modules/ directory at " . $root . "\n");
     exit(2);
 }
 
@@ -494,7 +494,7 @@ foreach (scandir($packagesDir) ?: [] as $entry) {
 }
 
 if ($directories === []) {
-    fwrite(STDERR, "packages/ is empty: there is nothing to validate\n");
+    fwrite(STDERR, "modules/ is empty: there is nothing to validate\n");
     exit(2);
 }
 
@@ -509,7 +509,7 @@ if ($tag !== null) {
         $module = $m[1];
         $version = $m[2];
         if (!isset($packages[$module])) {
-            problem($module, 'tag', 'no packages/' . $module . ' in this monorepo');
+            problem($module, 'tag', 'no modules/' . $module . ' in this monorepo');
         } elseif ($packages[$module] !== $version) {
             problem(
                 $module,

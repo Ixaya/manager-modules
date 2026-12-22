@@ -7,14 +7,14 @@ declare(strict_types=1);
  *
  * A gate nobody has seen fail is not a gate. For every case below the script
  * copies this tree to a scratch directory, mutates one manifest, runs the gate
- * there and asserts the exit code and the message. Nothing under packages/ in
+ * there and asserts the exit code and the message. Nothing under modules/ in
  * this tree is touched.
  *
  * The module the fixture cases add is named from the reserved `self_test_`
  * prefix (PROBE_MODULE), never after a real package: a fixture called like a
  * real module measures that module instead of the fixture, which is how
- * `settings` broke three cases the day packages/settings landed. The second case
- * below fails the run if packages/ ever takes the name.
+ * `settings` broke three cases the day modules/settings landed. The second case
+ * below fails the run if modules/ ever takes the name.
  *
  * Usage: php tools/self-test.php
  */
@@ -22,7 +22,7 @@ declare(strict_types=1);
 /** @var list<array{0: string, 1: callable, 2: string}> $cases */
 $cases = [];
 
-// The fixture module the cases below add under packages/. `self_test_` is
+// The fixture module the cases below add under modules/. `self_test_` is
 // reserved for this script: no module may carry it, and the case below fails
 // the run by name if one ever does.
 const PROBE_MODULE = 'self_test_probe';
@@ -31,77 +31,77 @@ const PROBE_MODULE = 'self_test_probe';
 // has to follow it: a case that adds one module expects the count plus one.
 $packageDirectories = 0;
 foreach (scandir(dirname(__DIR__) . '/packages') ?: [] as $entry) {
-    if ($entry !== '.' && $entry !== '..' && is_dir(dirname(__DIR__) . '/packages/' . $entry)) {
+    if ($entry !== '.' && $entry !== '..' && is_dir(dirname(__DIR__) . '/modules/' . $entry)) {
         $packageDirectories++;
     }
 }
 $cases[] = ['an untouched tree passes', static function (string $tmp): void {
 }, '0 error(s) over'];
 
-// The fixture cases write into packages/<PROBE_MODULE>/ on a copy of this tree,
+// The fixture cases write into modules/<PROBE_MODULE>/ on a copy of this tree,
 // so the name has to be free here. A collision is not a module that breaks the
 // contract — it is this script measuring the wrong thing — so it is reported by
 // name instead of being renamed away: a silent collision is a lying case.
-$cases[] = ['the fixture module name is free in packages/', static function (string $tmp): void {
-    if (is_dir($tmp . '/packages/' . PROBE_MODULE)) {
+$cases[] = ['the fixture module name is free in modules/', static function (string $tmp): void {
+    if (is_dir($tmp . '/modules/' . PROBE_MODULE)) {
         throw new RuntimeException(
-            'packages/' . PROBE_MODULE . ' exists, so the fixture cases would measure that '
+            'modules/' . PROBE_MODULE . ' exists, so the fixture cases would measure that '
             . 'module instead of the fixture; rename the package or PROBE_MODULE'
         );
     }
 }, '0 error(s) over ' . $packageDirectories . ' module(s)'];
 
 $cases[] = ['an unknown field is an error, not ignored', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['future_field'] = true;
         return $m;
     });
 }, 'demo: future_field: unknown field'];
 
 $cases[] = ['name must equal the directory name', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['name'] = 'demo_two';
         return $m;
     });
 }, 'demo: name: must equal the package directory name'];
 
 $cases[] = ['a required field cannot be missing', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         unset($m['contract']);
         return $m;
     });
 }, 'demo: contract: missing required field'];
 
 $cases[] = ['title is at most 60 characters', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['title'] = str_repeat('x', 61);
         return $m;
     });
 }, 'demo: title: longer than 60 characters (61)'];
 
 $cases[] = ['description is one line of at most 160 characters', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['description'] = str_repeat('x', 161);
         return $m;
     });
 }, 'demo: description: longer than 160 characters (161)'];
 
 $cases[] = ['version is MAJOR.MINOR.PATCH', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['version'] = '0.1';
         return $m;
     });
 }, 'demo: version: must be MAJOR.MINOR.PATCH'];
 
 $cases[] = ['contract must be the integer 1', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['contract'] = 2;
         return $m;
     });
 }, 'demo: contract: must be the integer 1'];
 
 $cases[] = ['license is an SPDX identifier', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['license'] = 'MIT-ish';
         return $m;
     });
@@ -109,14 +109,14 @@ $cases[] = ['license is an SPDX identifier', static function (string $tmp): void
 
 // R4: the prefix a module declares must cover the tables its migrations create.
 $cases[] = ['a table outside the declared prefixes is an error', static function (string $tmp): void {
-    editJson($tmp . '/packages/wiki/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/wiki/module.json', static function (array $m): array {
         $m['tables'] = ['other_'];
         return $m;
     });
 }, 'wiki: tables: table wiki_pages'];
 
 $cases[] = ['a module that creates tables declares no prefix', static function (string $tmp): void {
-    editJson($tmp . '/packages/wiki/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/wiki/module.json', static function (array $m): array {
         unset($m['tables']);
         return $m;
     });
@@ -141,7 +141,7 @@ $cases[] = ['a new module without migrations still names the broken field', stat
 // is_dir() guard it would pass silently, which is the same defect inverted.
 $cases[] = ['a migrations file instead of a directory is an error', static function (string $tmp): void {
     addNewModule($tmp, PROBE_MODULE, static fn (array $m): array => $m);
-    file_put_contents($tmp . '/packages/' . PROBE_MODULE . '/migrations', "-- a regular file, not a directory\n");
+    file_put_contents($tmp . '/modules/' . PROBE_MODULE . '/migrations', "-- a regular file, not a directory\n");
 }, PROBE_MODULE . ': migrations: must be a directory'];
 
 // A symlink named migrations/ that resolves to nothing is the same "not
@@ -149,47 +149,47 @@ $cases[] = ['a migrations file instead of a directory is an error', static funct
 // look at the link itself or it passes in silence again.
 $cases[] = ['a migrations symlink that points nowhere is an error', static function (string $tmp): void {
     addNewModule($tmp, PROBE_MODULE, static fn (array $m): array => $m);
-    symlink($tmp . '/packages/' . PROBE_MODULE . '/nowhere', $tmp . '/packages/' . PROBE_MODULE . '/migrations');
+    symlink($tmp . '/modules/' . PROBE_MODULE . '/nowhere', $tmp . '/modules/' . PROBE_MODULE . '/migrations');
 }, PROBE_MODULE . ': migrations: must be a directory'];
 
 // R5: a port without its interface does not count.
 $cases[] = ['a port needs contracts/{port}.php', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['provides'] = ['vision' => ['deterministic']];
         return $m;
     });
 }, 'demo: provides: port vision has no contracts/vision.php'];
 
 $cases[] = ['requires names a module of this monorepo', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['requires'] = ['nowhere' => '^1.0'];
         return $m;
     });
 }, 'demo: requires: module nowhere is not in this monorepo'];
 
 $cases[] = ['requires is satisfied by the declared version', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['requires'] = ['wiki' => '^9.0'];
         return $m;
     });
 }, 'demo: requires: module wiki is'];
 
 $cases[] = ['manager is a constraint v1 understands', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/demo/module.json', static function (array $m): array {
         $m['manager'] = 'latest';
         return $m;
     });
 }, 'demo: manager: not a version constraint'];
 
 $cases[] = ['entrypoint names a class that exists', static function (string $tmp): void {
-    editJson($tmp . '/packages/wiki/module.json', static function (array $m): array {
+    editJson($tmp . '/modules/wiki/module.json', static function (array $m): array {
         $m['entrypoint'] = 'Wiki_missing_lib';
         return $m;
     });
 }, 'wiki: entrypoint: libraries/Wiki_missing_lib.php does not exist'];
 
 $cases[] = ['composer.json declares the module package type', static function (string $tmp): void {
-    editJson($tmp . '/packages/demo/composer.json', static function (array $c): array {
+    editJson($tmp . '/modules/demo/composer.json', static function (array $c): array {
         $c['type'] = 'library';
         return $c;
     });
@@ -206,7 +206,7 @@ function editJson(string $path, callable $mutator): void
 }
 
 /**
- * Writes a whole new package under packages/<name>/ — the path a brand new
+ * Writes a whole new package under modules/<name>/ — the path a brand new
  * module takes. It deliberately carries no migrations/, which is legal v1.
  *
  * Refuses an existing directory: a suppressed mkdir() would write module.json
@@ -214,9 +214,9 @@ function editJson(string $path, callable $mutator): void
  */
 function addNewModule(string $tmp, string $name, callable $mutator): void
 {
-    $dir = $tmp . '/packages/' . $name;
+    $dir = $tmp . '/modules/' . $name;
     if (is_dir($dir)) {
-        throw new RuntimeException('packages/' . $name . ' already exists: the fixture would overwrite it');
+        throw new RuntimeException('modules/' . $name . ' already exists: the fixture would overwrite it');
     }
     mkdir($dir, 0777, true);
     $manifest = $mutator([

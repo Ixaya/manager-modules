@@ -2,9 +2,9 @@
 #
 # Push one subtree of this monorepo to its package repository.
 #
-# Every directory under packages/ is one Composer package, and Packagist only
+# Every directory under modules/ is one Composer package, and Packagist only
 # indexes a package from the root of a repository. This script performs that
-# split: `packages/<m>/` becomes the whole tree of Ixaya/manager-module-<m>.
+# split: `modules/<m>/` becomes the whole tree of Ixaya/manager-module-<m>.
 #
 #   tools/split.sh main              → split at main and mirror it to each package's
 #                                      default branch (force: the package branch is
@@ -14,7 +14,7 @@
 #                                      pushed without --force: a published version
 #                                      is never rewritten, the release fails instead.
 #
-# The tag must agree with packages/<module>/module.json; CI checks that before
+# The tag must agree with modules/<module>/module.json; CI checks that before
 # this runs (php tools/validate-modules.php --tag=<tag>).
 #
 # Environment:
@@ -101,8 +101,8 @@ if git rev-parse -q --verify "refs/tags/$ref" >/dev/null; then
     fi
     module="${BASH_REMATCH[1]}"
     version="${BASH_REMATCH[2]}"
-    if [[ ! -d "packages/$module" ]]; then
-        echo "no packages/$module in this tree" >&2
+    if [[ ! -d "modules/$module" ]]; then
+        echo "no modules/$module in this tree" >&2
         exit 4
     fi
     modules=("$module")
@@ -114,11 +114,11 @@ else
         exit 4
     fi
     revision="$ref"
-    mapfile -t modules < <(cd packages && for d in */; do [[ -f "${d}module.json" ]] && echo "${d%/}"; done)
+    mapfile -t modules < <(cd modules && for d in */; do [[ -f "${d}module.json" ]] && echo "${d%/}"; done)
 fi
 
 if [[ ${#modules[@]} -eq 0 ]]; then
-    echo "no modules under packages/" >&2
+    echo "no modules under modules/" >&2
     exit 5
 fi
 
@@ -128,7 +128,7 @@ for module in "${modules[@]}"; do
     url="git@github.com:$org/manager-module-$module.git"
     echo "--- $module → $url"
 
-    git subtree split --prefix="packages/$module" "$revision" -b "split/$module" >/dev/null
+    git subtree split --prefix="modules/$module" "$revision" -b "split/$module" >/dev/null
     sha="$(git rev-parse "split/$module")"
     echo "    split commit $sha"
 

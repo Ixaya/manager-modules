@@ -19,7 +19,7 @@
 #   IXAYA_MODULE_KEYS         directory holding one private key per module
 #                             (default: $HOME/.ixaya/module-deploy-keys, mode 700).
 #                             It is the only source of SPLIT_DEPLOY_KEYS: if a
-#                             module already in packages/ has no key there, the
+#                             module already in modules/ has no key there, the
 #                             script refuses rather than shipping a map that
 #                             would break that module's split.
 #   SPLIT_ORG                 GitHub org (default: Ixaya)
@@ -134,7 +134,7 @@ fi
 # 3. rebuild SPLIT_DEPLOY_KEYS from the key directory
 map_file="$(mktemp)"
 missing=""
-for dir in "$root"/packages/*/; do
+for dir in "$root"/modules/*/; do
     module="$(basename "$dir")"
     if [[ ! -f "$keys_dir/$module" ]]; then
         missing="$missing $module"
@@ -182,6 +182,6 @@ Two of the three steps are done. The third is manual, in a browser:
   (https://packagist.org/api/github, events push + repository_advisory), so no
   hook has to be added by hand: measured on rbac and passkeys, 17-dic-2026.
 
-Then write the module itself: packages/$name/ in this monorepo, and
+Then write the module itself: modules/$name/ in this monorepo, and
 \`$php tools/validate-modules.php\` must print 0 error(s).
 EOF

@@ -10,7 +10,7 @@ A module has to be a Composer package installable on its own — `composer requi
 ixaya/manager-module-wiki` — and Packagist only indexes a package from the root of
 a repository. That is the whole constraint. It does not say "one repository per
 module"; it says "one package per module". This monorepo satisfies it by splitting
-each `packages/<name>/` out to `Ixaya/manager-module-<name>`, which is what Packagist
+each `modules/<name>/` out to `Ixaya/manager-module-<name>`, which is what Packagist
 already indexes. It is how Symfony ships its components.
 
 What it buys:
@@ -18,7 +18,7 @@ What it buys:
 - **Atomic changes across modules.** Changing the identity contract touches `oidc`
   and `saml` in the same commit, reviewed once.
 - **One CI.** One workflow, one convention of tags, one place to look.
-- **One place to search.** `git log -- packages/wiki` is the history of the wiki.
+- **One place to search.** `git log -- modules/wiki` is the history of the wiki.
 
 What it costs: the split has to exist before a module is published (it does — see
 [Release](#release)), and a published package's repository is a mirror you must
@@ -27,7 +27,7 @@ never edit by hand.
 ## Layout
 
 ```
-packages/<name>/        one Composer package, one Manager module
+modules/<name>/        one Composer package, one Manager module
   module.json           the manifest: contract v1
   composer.json         the package: type ixaya-manager-module
   README.md             what it is, for the consumer
@@ -42,11 +42,11 @@ tools/
   new-module.sh         creates a package repo + its deploy key, rebuilds SPLIT_DEPLOY_KEYS
 ```
 
-The directory name **is** the module name: `packages/wiki/module.json` declares
+The directory name **is** the module name: `modules/wiki/module.json` declares
 `"name": "wiki"`, and the gate refuses anything else.
 
 One package holds one module, and the package root **is** the module root
-(D-MODULES-2): `packages/<name>/module.json` sits beside `controllers/` because
+(D-MODULES-2): `modules/<name>/module.json` sits beside `controllers/` because
 that directory *is* the module. That is the convention of this monorepo, not a
 rule of contract v1 — the contract asks for the manifest at the root of whichever
 directory is the module, and a package that wrapped its module in a `<name>/`
@@ -56,10 +56,10 @@ they came in (see [History](#history)).
 
 ## Adding a module
 
-1. `mkdir packages/<name>`, write `module.json`, `composer.json`, `README.md` and
+1. `mkdir modules/<name>`, write `module.json`, `composer.json`, `README.md` and
    the module's directories. The manifest fields and their rules are the
    [module contract v1](https://manager.ixaya.org/modules/contract); the shortest
-   honest reference is `packages/demo`.
+   honest reference is `modules/demo`.
 2. `php tools/validate-modules.php` — it must print `0 error(s)`.
 3. Commit to `main`. The gate runs on every push and on every pull request.
 
@@ -79,7 +79,7 @@ adds it with write access, and rebuilds the `SPLIT_DEPLOY_KEYS` secret — a JSO
 map `{module: private key}`, one key per repository, because GitHub refuses to
 reuse a key in two. The secret cannot be read back, so the map is always rebuilt
 whole from the key directory (`IXAYA_MODULE_KEYS`, mode 700): the script refuses to
-run when a module already in `packages/` has no key there, rather than ship a map
+run when a module already in `modules/` has no key there, rather than ship a map
 that would break that module's split. It is idempotent and prints no key material.
 
 One step stays manual because it needs a browser session: submitting the package
@@ -94,7 +94,7 @@ submission. The script prints the URL.
 A release is a tag here, and the tag is the release note.
 
 ```bash
-# 1. the version in the manifest, e.g. packages/wiki/module.json: "0.4.0" → "0.4.1"
+# 1. the version in the manifest, e.g. modules/wiki/module.json: "0.4.0" → "0.4.1"
 # 2. the changelog entry, for the person consuming the package
 git commit -am "Release 0.4.1: …"
 git tag -a wiki-v0.4.1 -m "manager-module-wiki 0.4.1"
@@ -106,7 +106,7 @@ What happens then, with no other step:
 | Step | What it does |
 |---|---|
 | `ci` → `contract v1 gate` | refuses the tag if `module.json` does not say `0.4.1` |
-| `split` → `tools/split.sh wiki-v0.4.1` | splits `packages/wiki` at that tag and pushes `refs/tags/0.4.1` to `Ixaya/manager-module-wiki` |
+| `split` → `tools/split.sh wiki-v0.4.1` | splits `modules/wiki` at that tag and pushes `refs/tags/0.4.1` to `Ixaya/manager-module-wiki` |
 | Packagist | the repository's webhook fires, Packagist indexes `0.4.1`, `composer require` sees it |
 
 Tags are `<module>-v<MAJOR.MINOR.PATCH>`. A plain `0.4.1` tag is not a release: it
@@ -118,9 +118,9 @@ already exists there, the split fails — that is deliberate: bump the version.
 
 ## What the split produces
 
-`packages/wiki/` becomes the whole tree of `Ixaya/manager-module-wiki`:
+`modules/wiki/` becomes the whole tree of `Ixaya/manager-module-wiki`:
 
-- its default branch (`main`) is `git subtree split -P packages/wiki main`, force-pushed
+- its default branch (`main`) is `git subtree split -P modules/wiki main`, force-pushed
   on every push to `main` here. It is a mirror; commits made there are lost on the
   next split.
 - its tags are the released versions, pushed without `--force`.
@@ -158,12 +158,12 @@ failure.
 
 ## History
 
-`packages/demo` and `packages/wiki` were moved here from their own repositories
-with `git subtree add`, so their history came along: `git log -- packages/wiki`
+`modules/demo` and `modules/wiki` were moved here from their own repositories
+with `git subtree add`, so their history came along: `git log -- modules/wiki`
 goes back to the first commit of the wiki. Their repositories stay public and keep
 their published tags; from now on they are generated mirrors.
 
-`packages/rbac` (from `release/0.2.0`) and `packages/passkeys` (from `main`) came
+`modules/rbac` (from `release/0.2.0`) and `modules/passkeys` (from `main`) came
 the same way on 17-dic-2026, and their splits reproduce exactly the commit each
 repository already had — `7cf6ee83ae2b` and `28a283c7553f` — so the first
 mirroring was a fast-forward, not a rewrite. The documentation commit that follows
@@ -182,7 +182,7 @@ of its package repository and each after its owner made it publishable:
 Each split reproduced the commit its repository already had, so the first
 mirroring of each was a fast-forward; the documentation commit that follows every
 import is what moves the mirror forward, and it is what each release tag here
-points at. Eight modules live here now: `packages/demo`, `wiki`, `rbac`,
+points at. Eight modules live here now: `modules/demo`, `wiki`, `rbac`,
 `passkeys`, `saml`, `sessions`, `settings` and `audit`. Their package
 repositories stay public, keep every tag they published, and are generated
 mirrors from now on.
