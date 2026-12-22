@@ -6,12 +6,23 @@ and released from here.
 
 ## Why one repository
 
-A module has to be a Composer package installable on its own — `composer require
-ixaya/manager-module-wiki` — and Packagist only indexes a package from the root of
-a repository. That is the whole constraint. It does not say "one repository per
-module"; it says "one package per module". This monorepo satisfies it by splitting
-each `modules/<name>/` out to `Ixaya/manager-module-<name>`, which is what Packagist
-already indexes. It is how Symfony ships its components.
+A module is a Composer package of its own: it declares a `name`
+(`ixaya/manager-module-<name>`) and `type: ixaya-manager-module`, and that is all
+the framework needs to discover it — no registry, no catalogue file. What a module
+does **not** need is a repository of its own. Every first-party module lives in
+`modules/<name>/` here, and this is the only copy: there are no satellite
+repositories, nothing to split and nothing to keep in sync.
+
+A project consumes them from this tree with a `path` repository, which resolves
+each `modules/<name>/composer.json` exactly as a registry would:
+
+```json
+{
+  "repositories": [
+    { "type": "path", "url": "../manager-modules/modules/*" }
+  ]
+}
+```
 
 What it buys:
 
@@ -20,9 +31,11 @@ What it buys:
 - **One CI.** One workflow, one convention of tags, one place to look.
 - **One place to search.** `git log -- modules/wiki` is the history of the wiki.
 
-What it costs: the split has to exist before a module is published (it does — see
-[Release](#release)), and a published package's repository is a mirror you must
-never edit by hand.
+What it costs: there is no per-module entry on Packagist, so `composer require
+ixaya/manager-module-wiki` does not resolve from the internet. A project points at
+this monorepo, or a module ships inside a project's `application/` as the module
+contract already allows. Publishing to a registry is a decision nobody has taken;
+if it is taken, it will not be by resurrecting one repository per module.
 
 ## Layout
 
