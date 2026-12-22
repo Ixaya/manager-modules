@@ -2,7 +2,24 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 
-require_once MGRPATH . 'libraries/MGR_Auth_provider.php';
+$__seam = MGRPATH . 'libraries/MGR_Auth_provider.php';
+
+if (!interface_exists('MGR_Auth_provider', false)) {
+	if (!is_file($__seam)) {
+		// Fail here, with a sentence someone can act on. Letting require_once die
+		// would surface as an anonymous "Failed to open stream" and exit 255, and
+		// degrading into silence would be worse still: an authorization module
+		// that loads and never decides is a hole nobody notices.
+		throw new RuntimeException(
+			"$__seam is missing. The rbac resolver needs the MGR_Auth seam, which ships "
+			. 'in ixaya/manager 2.6.0 and later. Run: composer require "ixaya/manager:^2.6".'
+		);
+	}
+
+	require_once $__seam;
+}
+
+unset($__seam);
 
 /**
  * Resolves a permission slug from the rbac tables.

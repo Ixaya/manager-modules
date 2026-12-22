@@ -5,23 +5,23 @@ the tables the framework already has. This release is the data model, its
 migrations and the resolver: a `MGR_Auth_provider` the core seam asks before it
 falls back to the group/level check it has always applied.
 
-> **`0.2.1` is not usable: do not install it.** Composer resolves it silently — its
-> `require` is nothing but `php ^8.3` — and then the resolver dies at load time:
-> `Warning: require_once(…/MGR_Auth_provider.php): Failed to open stream`, followed by
-> `Fatal error: … Failed opening required '…/MGR_Auth_provider.php'`, exit `255`. That
-> class comes from an `ixaya/manager` **that no published release ships yet** (see
-> [Requirements](#requirements)). The fix is `0.2.2`, published once that framework
-> release exists. The `0.2.1` tag is not moved: tags are immutable, and what gets
-> corrected here is the default branch of this package.
+> **`0.2.2` is the first installable release.** `0.2.1` shipped with a `require` of
+> nothing but `php ^8.3`, so Composer resolved it silently and the resolver then died at
+> load time: `Fatal error: … Failed opening required '…/MGR_Auth_provider.php'`, exit
+> `255`. The cause is fixed here — the framework dependency is now declared, as
+> `ixaya/manager ^2.6`, the first line that carries the `MGR_Auth` seam. `0.2.1` is not
+> republished and its tag is not moved: tags are immutable, and what this corrects is the
+> default branch. If you installed `0.2.1`: `composer require "ixaya/manager:^2.6"`, then
+> update this module.
 
 | | |
 |---|---|
 | package | `ixaya/manager-module-rbac`, `type: ixaya-manager-module` |
 | module | `rbac` — the name its `module.json` declares |
 | contract | `1` |
-| framework | `ixaya/manager` **with the `MGR_Auth` seam** — no published release ships it yet |
+| framework | `ixaya/manager ^2.6` — the first line that carries the `MGR_Auth` seam |
 | tables | `permission`, `role_permission`, `user_permission` |
-| dependencies | `php ^8.3`, plus that framework: the latest published tag is `2.5.2`, and its dist has no `MGR_Auth_provider.php` |
+| dependencies | `php ^8.3` and `ixaya/manager ^2.6`, both declared in `require` so Composer refuses the pair that cannot work |
 
 ## What is in here
 
@@ -43,23 +43,23 @@ exceptions without losing the catalogue.
 ## Requirements
 
 - PHP `^8.3`.
-- An `ixaya/manager` **that carries the `MGR_Auth` seam**: `system/libraries/MGR_Auth.php`
-  and `system/libraries/MGR_Auth_provider.php`. **No published release ships it yet** —
-  the latest tag is `2.5.2`, and its dist has no `MGR_Auth*` file at all. The seam is on
-  `master` of [Ixaya/Manager](https://github.com/Ixaya/Manager), and the release that
-  publishes it is the framework's next minor, still in preparation. No version number is
-  written here on purpose: naming a release before it exists is the same kind of promise
-  this page is correcting.
+- `ixaya/manager ^2.6` — the first line that ships the `MGR_Auth` seam:
+  `system/libraries/MGR_Auth.php` and `system/libraries/MGR_Auth_provider.php`. Both are
+  declared in `require`, so `composer require ixaya/manager-module-rbac` refuses to
+  resolve against a framework that cannot run it.
 
-What a project gets, and does not get, on `2.5.2` — measured, not assumed:
+On `2.5.2` and earlier — measured, not assumed:
 
 | | |
 |---|---|
 | **works** | the data model. The three migrations extend `MGR_Migration_builder`, which `2.5.2` ships, and load nothing from the seam: `bin/cli_run.sh manager/tools/migrate` creates `permission`, `role_permission` and `user_permission`, and `manager/tools/migrate 0 modules:rbac 1` drops them again |
-| **does not work** | registering the resolver. `libraries/Rbac_auth_provider.php` runs `require_once MGRPATH . 'libraries/MGR_Auth_provider.php'` when the file is loaded, so the `auth_providers` entry of [Registering it](#registering-it) is what fails — exit `255`, before `decide()` is ever reached |
+| **does not resolve** | the package. Composer now rejects the pair before anything reaches disk, which is where this should have failed from the start |
 
-Nothing in this module hides that: the resolver stays as written, because a seam that
-degrades into silence is worse than one that fails where it can be seen.
+The resolver refuses to load without the seam instead of loading and abstaining: an
+authorization module that starts and decides nothing is a hole nobody notices, while a
+module that names what it is missing is a five-second fix. If the seam file is somehow
+absent at runtime, `libraries/Rbac_auth_provider.php` throws a `RuntimeException` naming
+the file and the command to fix it — not the anonymous `exit 255` of `0.2.1`.
 
 ## What this module does not do
 
