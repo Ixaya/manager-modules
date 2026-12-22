@@ -1,0 +1,23 @@
+{
+	"name": "ixaya/manager-module-media",
+	"description": "Media library for Manager: upload, list, search, rename and delete files, with configuration-declared image variants and permission-checked serving.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": ["manager", "module", "media", "files", "images", "uploads", "variants"],
+	"require": {
+		"php": "^8.3",
+		"ext-fileinfo": "*",
+		"ext-gd": "*"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	],
+	"homepage": "https://github.com/Ixaya/manager-module-media",
+	"support": {
+		"issues": "https://github.com/Ixaya/manager-module-media/issues",
+		"source": "https://github.com/Ixaya/manager-module-media"
+	}
+}
