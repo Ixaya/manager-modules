@@ -1,7 +1,7 @@
 {
 	"name": "atenda_notifications",
 	"contract": 1,
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"manager": "^2.5",
 	"title": "Atenda notifications",
 	"description": "Notification campaigns, their per-person deliveries and series subscriptions.",
