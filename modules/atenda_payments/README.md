@@ -24,8 +24,10 @@ Cross-module ids carried as plain indexed integers: `external_id`, `provider_pay
 
 ## The endpoint
 
-`GET /atenda_payments/api/gateways` answers the module's rows plus the
-row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER`:
+`GET /atenda_payments/api/gateways` answers the rows of the caller's tenant plus the
+row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER` and
+belongs to an `atenda_account` (otherwise `403`, tenant not found). The tenant is
+resolved from the authenticated caller, never from a request parameter:
 
 ```json
 {"status":1,"module":"atenda_payments","resource":"gateways","total":0,"data":[]}

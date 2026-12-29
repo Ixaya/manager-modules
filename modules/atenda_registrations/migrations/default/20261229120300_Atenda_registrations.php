@@ -5,10 +5,9 @@ defined('BASEPATH') or exit('No direct script access allowed');
 /**
  * Atenda registrations: The person directory per tenant and the registration of that person to one event.
  *
- * One module, its own tables, foreign keys only inside the module: a
- * cross-module id is an indexed integer this migration does not constrain,
- * because the module order a migration run sees is alphabetical, not
- * dependency order (see ARCHITECTURE-ATENDA-V1.md, decision D-ATENDA-3).
+ * One module, its own tables. Foreign keys stay inside the module except the two
+ * whose parent atenda_events creates first (account, event): the runner visits
+ * atenda_events before this module, so they are declarable (D-ATENDA-3, revised).
  */
 class Migration_Atenda_registrations extends MGR_Migration_builder
 {
@@ -94,6 +93,13 @@ class Migration_Atenda_registrations extends MGR_Migration_builder
 		$this->modify_field_timestamp(table: 'atenda_person', column: 'last_update', on_update: true);
 		$this->add_index(table: 'atenda_person', columns: ['account_id', 'email'], unique: true);
 		$this->add_index(table: 'atenda_person', columns: ['user_id']);
+		// The tenant entity is created by atenda_events, which the runner visits first.
+		$this->add_foreign_key(
+			table: 'atenda_person',
+			column: 'account_id',
+			ref_table: 'atenda_account',
+			on_delete: 'RESTRICT',
+		);
 
 		// atenda_registration: A person's participation in ONE event. ticket_type_id points at atenda_tickets.
 		$this->dbforge->add_field([
@@ -155,6 +161,12 @@ class Migration_Atenda_registrations extends MGR_Migration_builder
 			table: 'atenda_registration',
 			column: 'person_id',
 			ref_table: 'atenda_person',
+			on_delete: 'RESTRICT',
+		);
+		$this->add_foreign_key(
+			table: 'atenda_registration',
+			column: 'event_id',
+			ref_table: 'atenda_event',
 			on_delete: 'RESTRICT',
 		);
 

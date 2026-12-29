@@ -18,20 +18,20 @@ class Brand extends MY_Model
 	}
 
 	/**
-	 * The rows the endpoint lists, newest or most relevant first.
+	 * The tenant's rows the endpoint lists, newest or most relevant first.
 	 *
 	 * @return ?array rows of atenda_brand; null when the query failed
 	 */
-	public function list_for_api(int $limit = 50): ?array
+	public function list_for_api(int $account_id, int $limit = 50): ?array
 	{
-		$rows = $this->get_all(null, order_by: 'event_id ASC', limit: $limit);
+		$rows = $this->get_all(null, ['account_id' => $account_id], order_by: 'event_id ASC', limit: $limit);
 
 		return is_array($rows) ? $rows : null;
 	}
 
-	/** How many rows the table holds. */
-	public function total(): int
+	/** How many rows the tenant holds. */
+	public function total(int $account_id): int
 	{
-		return (int) $this->count_all();
+		return (int) $this->count_all(['account_id' => $account_id]);
 	}
 }

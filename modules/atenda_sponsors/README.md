@@ -23,8 +23,10 @@ No cross-module ids.
 
 ## The endpoint
 
-`GET /atenda_sponsors/api/sponsors` answers the module's rows plus the
-row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER`:
+`GET /atenda_sponsors/api/sponsors` answers the rows of the caller's tenant plus the
+row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER` and
+belongs to an `atenda_account` (otherwise `403`, tenant not found). The tenant is
+resolved from the authenticated caller, never from a request parameter:
 
 ```json
 {"status":1,"module":"atenda_sponsors","resource":"sponsors","total":0,"data":[]}

@@ -20,20 +20,20 @@ class Gateway extends MY_Model
 	}
 
 	/**
-	 * The rows the endpoint lists, newest or most relevant first.
+	 * The tenant's rows the endpoint lists, newest or most relevant first.
 	 *
 	 * @return ?array rows of atenda_gateway; null when the query failed
 	 */
-	public function list_for_api(int $limit = 50): ?array
+	public function list_for_api(int $account_id, int $limit = 50): ?array
 	{
-		$rows = $this->get_all(['id', 'account_id', 'provider', 'mode', 'status', 'create_date', 'last_update'], order_by: 'provider ASC', limit: $limit);
+		$rows = $this->get_all(['id', 'account_id', 'provider', 'mode', 'status', 'create_date', 'last_update'], ['account_id' => $account_id], order_by: 'provider ASC', limit: $limit);
 
 		return is_array($rows) ? $rows : null;
 	}
 
-	/** How many rows the table holds. */
-	public function total(): int
+	/** How many rows the tenant holds. */
+	public function total(int $account_id): int
 	{
-		return (int) $this->count_all();
+		return (int) $this->count_all(['account_id' => $account_id]);
 	}
 }

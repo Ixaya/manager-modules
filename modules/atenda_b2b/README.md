@@ -24,8 +24,10 @@ Cross-module ids carried as plain indexed integers: `person_high_id`, `person_id
 
 ## The endpoint
 
-`GET /atenda_b2b/api/conversations` answers the module's rows plus the
-row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER`:
+`GET /atenda_b2b/api/conversations` answers the rows of the caller's tenant plus the
+row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER` and
+belongs to an `atenda_account` (otherwise `403`, tenant not found). The tenant is
+resolved from the authenticated caller, never from a request parameter:
 
 ```json
 {"status":1,"module":"atenda_b2b","resource":"conversations","total":0,"data":[]}

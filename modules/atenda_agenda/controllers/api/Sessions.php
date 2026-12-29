@@ -28,7 +28,22 @@ class Sessions extends APP_Rest_Controller
 		);
 		$this->load->model('atenda_agenda/session');
 
-		$rows = $this->session->list_for_api();
+		$account_id = $this->caller_account_id();
+
+		if ($account_id === null)
+		{
+			log_message('error', 'atenda_agenda: the API caller is not a member of any atenda_account');
+
+			$this->response([
+				'status'  => 0,
+				'module'  => 'atenda_agenda',
+				'message' => 'tenant not found',
+			], REST_Controller::HTTP_FORBIDDEN);
+
+			return;
+		}
+
+		$rows = $this->session->list_for_api($account_id);
 
 		if ($rows === null)
 		{
@@ -45,8 +60,24 @@ class Sessions extends APP_Rest_Controller
 			'status'  => 1,
 			'module'  => 'atenda_agenda',
 			'resource' => 'sessions',
-			'total'   => $this->session->total(),
+			'total'   => $this->session->total($account_id),
 			'data'    => $rows,
 		], REST_Controller::HTTP_OK);
+	}
+
+	/**
+	 * The tenant of the authenticated caller, or null when the caller belongs to none.
+	 */
+	private function caller_account_id(): ?int
+	{
+		if (!isset($this->user_id))
+		{
+			return null;
+		}
+
+		$row = $this->db->select('account_id')->where('user_id', (int) $this->user_id)
+			->get('atenda_account_user')->row();
+
+		return $row === null ? null : (int) $row->account_id;
 	}
 }

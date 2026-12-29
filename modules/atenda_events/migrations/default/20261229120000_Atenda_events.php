@@ -64,6 +64,37 @@ class Migration_Atenda_events extends MGR_Migration_builder
 		$this->modify_field_timestamp(table: 'atenda_account', column: 'create_date', on_update: false);
 		$this->modify_field_timestamp(table: 'atenda_account', column: 'last_update', on_update: true);
 
+		// atenda_account_user: which framework user reads and writes the tenant. One user, one tenant in v1.
+		$this->dbforge->add_field([
+			...$this->field_id('id'),
+			...$this->field(
+				name: 'account_id',
+				type: MgrFieldType::Int,
+				unsigned: true,
+			),
+			...$this->field(
+				name: 'user_id',
+				type: MgrFieldType::Int,
+				unsigned: true,
+			),
+			...$this->field(name: 'create_date', type: MgrFieldType::Timestamp, nullable: true),
+			...$this->field(name: 'last_update', type: MgrFieldType::Timestamp, nullable: true),
+		]);
+
+		$this->dbforge->add_key('id', true);
+		$this->dbforge->create_table('atenda_account_user');
+
+		$this->modify_field_timestamp(table: 'atenda_account_user', column: 'create_date', on_update: false);
+		$this->modify_field_timestamp(table: 'atenda_account_user', column: 'last_update', on_update: true);
+		$this->add_index(table: 'atenda_account_user', columns: ['user_id'], unique: true);
+		$this->add_index(table: 'atenda_account_user', columns: ['account_id']);
+		$this->add_foreign_key(
+			table: 'atenda_account_user',
+			column: 'account_id',
+			ref_table: 'atenda_account',
+			on_delete: 'CASCADE',
+		);
+
 		// atenda_event_series: A yearly congress belongs to a series; the people survive it.
 		$this->dbforge->add_field([
 			...$this->field_id('id'),
@@ -198,6 +229,8 @@ class Migration_Atenda_events extends MGR_Migration_builder
 
 	public function down()
 	{
+		// atenda_registrations declares the keys that make these tables parents:
+		// roll that module back first or this drop is refused by the database.
 		$this->start_ddl_transaction();
 
 		$this->modify_field_timestamp(table: 'atenda_event', column: 'last_update', on_update: false, default: false);
@@ -206,6 +239,9 @@ class Migration_Atenda_events extends MGR_Migration_builder
 		$this->modify_field_timestamp(table: 'atenda_event_series', column: 'last_update', on_update: false, default: false);
 		$this->modify_field_timestamp(table: 'atenda_event_series', column: 'create_date', on_update: false, default: false);
 		$this->dbforge->drop_table('atenda_event_series');
+		$this->modify_field_timestamp(table: 'atenda_account_user', column: 'last_update', on_update: false, default: false);
+		$this->modify_field_timestamp(table: 'atenda_account_user', column: 'create_date', on_update: false, default: false);
+		$this->dbforge->drop_table('atenda_account_user');
 		$this->modify_field_timestamp(table: 'atenda_account', column: 'last_update', on_update: false, default: false);
 		$this->modify_field_timestamp(table: 'atenda_account', column: 'create_date', on_update: false, default: false);
 		$this->dbforge->drop_table('atenda_account');

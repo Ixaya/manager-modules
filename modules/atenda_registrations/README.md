@@ -20,11 +20,14 @@ Atenda v1 skeleton: the data model and one read endpoint. No UI, no writes.
 | `atenda_registration` | A person's participation in ONE event. ticket_type_id points at atenda_tickets. |
 
 Cross-module ids carried as plain indexed integers: `ticket_type_id`, `user_id`.
+The tenant and the event are enforced by foreign keys, not by the model alone.
 
 ## The endpoint
 
-`GET /atenda_registrations/api/people` answers the module's rows plus the
-row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER`:
+`GET /atenda_registrations/api/people` answers the rows of the caller's tenant plus the
+row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER` and
+belongs to an `atenda_account` (otherwise `403`, tenant not found). The tenant is
+resolved from the authenticated caller, never from a request parameter:
 
 ```json
 {"status":1,"module":"atenda_registrations","resource":"people","total":0,"data":[]}
@@ -32,10 +35,11 @@ row count, with a valid `X-API-KEY` whose user is at least `LEVEL_MEMBER`:
 
 ## Relations
 
-Foreign keys are declared **inside** this module only. A column that names a row
-of another Atenda module is an indexed integer without a constraint, because the
-migration runner visits modules in alphabetical order, not dependency order
-(`ARCHITECTURE-ATENDA-V1.md`, D-ATENDA-3).
+Foreign keys point at this module's two tables, plus `atenda_account` and
+`atenda_event`: the runner visits `atenda_events` first, so both parents exist when
+this migration runs. Any other column naming a row of another Atenda module
+(`ticket_type_id`, `user_id`) is an indexed integer without a constraint
+(`ARCHITECTURE-ATENDA-V1.md`, D-ATENDA-3 as revised).
 
 ## Licence
 
