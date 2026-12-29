@@ -191,7 +191,11 @@ jobs:
       DB_USER: manager
       DB_PASS: manager
       DB_NAME: manager_test
-      DB_DRIVER: postgre
+      # Typed fetches are the framework's default (mgr_env('DB_DRIVER',
+      # 'pdo/pgsql')) and what the sample ships. The native `postgre` driver
+      # returns every column as a string, which would make the document's
+      # integer types fail here while a real deployment returns integers.
+      DB_DRIVER: pdo/pgsql
       DB_CHAR_SET: UTF8
       DB_COLLATION: ''
       DB_COLLATION_CI: ''
