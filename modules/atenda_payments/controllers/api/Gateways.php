@@ -28,7 +28,28 @@ class Gateways extends APP_Rest_Controller
 		);
 		$this->load->model('atenda_payments/gateway');
 
-		$rows = $this->gateway->list_for_api();
+		$account_id = $this->caller_account_id();
+
+		if ($account_id === null)
+		{
+			log_message('error', 'atenda_payments: the API caller is not a member of any atenda_account');
+
+			$this->response([
+				'status'  => 0,
+				'module'  => 'atenda_payments',
+				'message' => 'tenant not found',
+				'code'    => 'tenant_not_found',
+			], REST_Controller::HTTP_FORBIDDEN);
+
+			return;
+		}
+
+		$params = $this->build_list_params(default_limit: 50);
+		$page   = $params['page'];
+		$limit  = min(max($params['limit'], 1), 100);
+		$offset = ($page - 1) * $limit;
+
+		$rows = $this->gateway->list_for_api($account_id, $limit, $offset);
 
 		if ($rows === null)
 		{
@@ -36,6 +57,7 @@ class Gateways extends APP_Rest_Controller
 				'status'  => 0,
 				'module'  => 'atenda_payments',
 				'message' => 'query failed',
+				'code'    => 'query_failed',
 			], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
 
 			return;
@@ -45,8 +67,26 @@ class Gateways extends APP_Rest_Controller
 			'status'  => 1,
 			'module'  => 'atenda_payments',
 			'resource' => 'gateways',
-			'total'   => $this->gateway->total(),
-			'data'    => $rows,
+			'total'    => $this->gateway->total($account_id),
+			'page'     => $page,
+			'limit'    => $limit,
+			'data'     => $rows,
 		], REST_Controller::HTTP_OK);
+	}
+
+	/**
+	 * The tenant of the authenticated caller, or null when the caller belongs to none.
+	 */
+	private function caller_account_id(): ?int
+	{
+		if (!isset($this->user_id))
+		{
+			return null;
+		}
+
+		$row = $this->db->select('account_id')->where('user_id', (int) $this->user_id)
+			->get('atenda_account_user')->row();
+
+		return $row === null ? null : (int) $row->account_id;
 	}
 }

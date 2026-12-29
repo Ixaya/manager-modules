@@ -3,3 +3,10 @@ vendor/
 node_modules/
 tests/.phpunit.cache/
 *.cache
+
+# contract suite scratch output
+tests/contract/.keys
+tests/contract/.server.log
+
+# rendered documentation site
+docs/api/atenda-v1/dist/

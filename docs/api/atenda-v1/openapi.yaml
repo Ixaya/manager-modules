@@ -1,0 +1,879 @@
+openapi: 3.1.0
+info:
+  title: Atenda module API (v1)
+  version: 1.0.0
+  summary: The single read contract of the atenda_* modules.
+  description: |
+    **This document is the contract.** The administration panel, the attendee
+    pages and the mobile app read events, agenda, speakers, people, ticket types,
+    memberships, sponsors, exhibitors, conversations (B2B), notifications,
+    branding and payment gateways through exactly the twelve operations below.
+    Nothing outside this document exists in v1: there are no write endpoints, no
+    registrations collection and no check-in endpoint yet - each arrives with its
+    own card and its own contract change. Do not invent them.
+
+    ## One tenant per caller
+
+    A valid `X-API-KEY` authenticates a framework user. That user belongs to
+    exactly one `atenda_account` (the tenant) through `atenda_account_user`. Every
+    operation resolves the tenant **from the authenticated caller, never from a
+    request parameter**: two callers of different tenants get disjoint row sets
+    from the same URL.
+
+    - No key, or an unknown key -> `401` (framework body, see `Error`).
+    - A key whose user belongs to no tenant -> `403` with `code: tenant_not_found`.
+      This is not an empty list on purpose: an empty list would hide a
+      provisioning mistake.
+
+    ## Envelope
+
+    Every `200` is a list envelope:
+
+    ```json
+    {"status": 1, "module": "atenda_events", "resource": "events",
+     "total": 2, "page": 1, "limit": 50, "data": []}
+    ```
+
+    `status` is `1` on success and `0` on error. `module` and `resource` are
+    stable machine identifiers (never prose) so a client can assert it is talking
+    to the endpoint it thinks it is. `total` is the number of rows the tenant
+    holds, independent of pagination.
+
+    ## Pagination
+
+    `page` (default 1) and `limit` (default 50, clamped to 1..100) are the only
+    pagination knobs. A `page` beyond the last page is an empty `data` with the
+    same `total`, not an error. A `limit` that is not a positive integer falls
+    back to the default; a `limit` above 100 is clamped to 100. The framework also
+    accepts `order`, `order_by` and `search_query`, but **v1 does not honour
+    them**: the ordering of each resource is fixed (see each operation) and no
+    full-text search exists. Do not depend on them.
+
+    ## Row values
+
+    - Timestamps are PostgreSQL text output, `YYYY-MM-DD HH:MM:SS+TZ` - there is
+      no `T` separator. Example: `2027-11-11 09:00:00-06`.
+    - `numeric` columns (money, rank) arrive as **strings**, because a decimal
+      that is not IEEE-754 would lose cents as a JSON number.
+    - Flags (`is_public`, `opt_in`, `is_complimentary`, `requires_approval`) are
+      integers `0`/`1`, not booleans.
+    - `credentials_ciphertext` of `atenda_gateway` is **never** returned: the
+      payment credentials of a tenant do not leave the server.
+
+    ## The ticket QR
+
+    Tickets carry a signed QR. Its format, signing key handling, size, error
+    correction and revocation are specified once, in `qr-boleto.md`: the mobile
+    app and the web panel encode and verify the same bytes.
+  license:
+    name: MIT
+    identifier: MIT
+  contact:
+    name: Ixaya
+    url: https://github.com/Ixaya/manager-modules
+servers:
+  - url: https://eventos.atenda.mx
+    description: Atenda v1 demo host (route mode, one host, many tenants)
+  - url: http://127.0.0.1:8097
+    description: Local Manager consumer project serving the atenda_* modules
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: atenda_events
+    description: Tenants, event series and the events themselves.
+  - name: atenda_agenda
+    description: Sessions of an event - the agenda.
+  - name: atenda_speakers
+    description: Speakers, with or without a linked person.
+  - name: atenda_registrations
+    description: People of the tenant and their registrations per event.
+  - name: atenda_tickets
+    description: Ticket types, including complimentary (courtesy) ones.
+  - name: atenda_memberships
+    description: Membership levels of the tenant.
+  - name: atenda_sponsors
+    description: Sponsors and their commercial tier.
+  - name: atenda_exhibitors
+    description: Exhibiting companies.
+  - name: atenda_b2b
+    description: B2B conversations between two attendees.
+  - name: atenda_notifications
+    description: Notifications to the people of an event or a series.
+  - name: atenda_branding
+    description: Branding per tenant and per event (colours, assets, custom domain).
+  - name: atenda_payments
+    description: Payment gateway configuration, never its credentials.
+
+paths:
+  /atenda_events/api/events:
+    get:
+      tags: [atenda_events]
+      operationId: listEvents
+      summary: Events of the caller's tenant
+      description: Ordered by `starts_at` descending (newest first).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's events.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_agenda/api/sessions:
+    get:
+      tags: [atenda_agenda]
+      operationId: listSessions
+      summary: Agenda sessions of the caller's tenant
+      description: |
+        Ordered by `starts_at` ascending (the agenda reads forwards). A session has
+        no account of its own: the tenant is the account of its event, and the
+        filter is the join against `atenda_event`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's sessions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_speakers/api/speakers:
+    get:
+      tags: [atenda_speakers]
+      operationId: listSpeakers
+      summary: Speakers of the caller's tenant
+      description: Ordered by `display_name` ascending.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's speakers.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpeakersResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_registrations/api/people:
+    get:
+      tags: [atenda_registrations]
+      operationId: listPeople
+      summary: People of the caller's tenant
+      description: |
+        Ordered by `last_name`, then `first_name` ascending. A person belongs to
+        the tenant, not to an event: the same human keeps one row across the
+        events of the tenant, and `(account_id, email)` is unique.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's people.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PeopleResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_tickets/api/ticket_types:
+    get:
+      tags: [atenda_tickets]
+      operationId: listTicketTypes
+      summary: Ticket types of the caller's tenant
+      description: |
+        Ordered by `price` ascending. A courtesy ticket is a ticket type with
+        `is_complimentary: 1` and price `0.00`: it is issued, signed and
+        validated exactly like a paid one.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's ticket types.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketTypesResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_memberships/api/levels:
+    get:
+      tags: [atenda_memberships]
+      operationId: listMembershipLevels
+      summary: Membership levels of the caller's tenant
+      description: Ordered by `rank` descending (highest level first).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's membership levels.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MembershipLevelsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_sponsors/api/sponsors:
+    get:
+      tags: [atenda_sponsors]
+      operationId: listSponsors
+      summary: Sponsors of the caller's tenant
+      description: Ordered by `tier`, then `name` ascending.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's sponsors.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SponsorsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_exhibitors/api/exhibitors:
+    get:
+      tags: [atenda_exhibitors]
+      operationId: listExhibitors
+      summary: Exhibitors of the caller's tenant
+      description: Ordered by `name` ascending.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's exhibitors.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExhibitorsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_b2b/api/conversations:
+    get:
+      tags: [atenda_b2b]
+      operationId: listConversations
+      summary: B2B conversations of the caller's tenant
+      description: Ordered by `last_message_at` descending (most recent first).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's conversations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_notifications/api/notifications:
+    get:
+      tags: [atenda_notifications]
+      operationId: listNotifications
+      summary: Notifications of the caller's tenant
+      description: Ordered by `create_date` descending.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's notifications.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_branding/api/brands:
+    get:
+      tags: [atenda_branding]
+      operationId: listBrands
+      summary: Branding rows of the caller's tenant
+      description: Ordered by `event_id` ascending; `event_id` 0 is the tenant-wide brand.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's branding rows.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BrandsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+  /atenda_payments/api/gateways:
+    get:
+      tags: [atenda_payments]
+      operationId: listGateways
+      summary: Payment gateway configuration of the caller's tenant
+      description: |
+        Ordered by `provider` ascending. Credentials are stored encrypted and are
+        **not** part of the response: only `provider`, `mode` and `status` are.
+        v2 (payments) is the card that will use these rows; v1 only lists them.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The tenant's gateway rows, without credentials.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatewaysResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NoTenant' }
+        '500': { $ref: '#/components/responses/QueryFailed' }
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+      description: |
+        API key of a framework user of the tenant, at least `LEVEL_MEMBER`.
+        Issued by the framework (`rest_key_model`); it is never part of a URL.
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page number, 1-based. Not a positive integer means 1.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Rows per page. Not a positive integer means 50; above 100 means 100.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+  responses:
+    Unauthorized:
+      description: No key, or a key the framework does not accept.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            status: 0
+            message: User level not authorized
+    NoTenant:
+      description: The caller's user belongs to no `atenda_account`.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            status: 0
+            module: atenda_events
+            message: tenant not found
+            code: tenant_not_found
+    QueryFailed:
+      description: The read reached the database and failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            status: 0
+            module: atenda_events
+            message: query failed
+            code: query_failed
+  schemas:
+    Error:
+      type: object
+      description: |
+        The uniform error body. `status` is always `0`. `module`, `resource` and
+        `code` are present when the error comes from a module; the framework's own
+        401 carries only `status` and `message`. Clients branch on `code`, never
+        on the text.
+      required: [status, message]
+      additionalProperties: false
+      properties:
+        status: { const: 0 }
+        message: { type: string }
+        module: { type: string }
+        resource: { type: string }
+        code:
+          type: string
+          enum: [tenant_not_found, query_failed, unauthorized]
+
+    Id:
+      type: integer
+      minimum: 1
+    Timestamp:
+      type: string
+      description: PostgreSQL `timestamptz` text output, for example `2027-11-11 09:00:00-06`.
+      pattern: '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}(:?\d{2})?$'
+    TimestampOrNull:
+      type: [string, 'null']
+      description: Same as `Timestamp`, or `null` when the column is unset.
+      pattern: '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}(:?\d{2})?$'
+    Money:
+      type: string
+      description: Decimal amount as a string (PostgreSQL `numeric`), never a JSON float.
+      pattern: '^-?\d+(\.\d+)?$'
+    Currency:
+      type: string
+      description: ISO 4217 code, `EUR` by default.
+      pattern: '^[A-Z]{3}$'
+    Flag:
+      type: integer
+      description: 0 or 1.
+      enum: [0, 1]
+    Slug:
+      type: string
+      pattern: '^[a-z0-9][a-z0-9-]*$'
+
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, series_id, slug, title, summary, description, timezone,
+         starts_at, ends_at, venue_name, venue_address, capacity, status,
+         create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        series_id:
+          type: [integer, 'null']
+          description: The series this event belongs to, when it has one.
+        slug: { $ref: '#/components/schemas/Slug' }
+        title: { type: string, maxLength: 191 }
+        summary: { type: [string, 'null'], maxLength: 255 }
+        description: { type: [string, 'null'] }
+        timezone: { type: string, description: IANA zone of the event. }
+        starts_at: { $ref: '#/components/schemas/Timestamp' }
+        ends_at: { $ref: '#/components/schemas/Timestamp' }
+        venue_name: { type: [string, 'null'] }
+        venue_address: { type: [string, 'null'] }
+        capacity: { type: [integer, 'null'] }
+        status: { type: string, enum: [draft, published, archived, cancelled] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+        [id, event_id, room_id, track_id, slug, title, description, starts_at,
+         ends_at, capacity, status, is_public, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        event_id: { $ref: '#/components/schemas/Id' }
+        room_id: { type: [integer, 'null'] }
+        track_id: { type: [integer, 'null'] }
+        slug: { $ref: '#/components/schemas/Slug' }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        starts_at: { $ref: '#/components/schemas/Timestamp' }
+        ends_at: { $ref: '#/components/schemas/Timestamp' }
+        capacity: { type: [integer, 'null'] }
+        status: { type: string, enum: [draft, published, archived, cancelled] }
+        is_public: { $ref: '#/components/schemas/Flag' }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Speaker:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, person_id, slug, display_name, company, job_title, bio,
+         photo_url, status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        person_id:
+          type: [integer, 'null']
+          description: The person row behind the speaker, when the speaker is linked to one.
+        slug: { $ref: '#/components/schemas/Slug' }
+        display_name: { type: string }
+        company: { type: [string, 'null'] }
+        job_title: { type: [string, 'null'] }
+        bio: { type: [string, 'null'] }
+        photo_url: { type: [string, 'null'] }
+        status: { type: string, enum: [active, inactive] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Person:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, user_id, email, first_name, last_name, company,
+         job_title, phone, locale, opt_in, status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        user_id:
+          type: [integer, 'null']
+          description: Framework user of the attendee, when they have an account.
+        email: { type: string }
+        first_name: { type: string }
+        last_name: { type: [string, 'null'] }
+        company: { type: [string, 'null'] }
+        job_title: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        locale: { type: [string, 'null'] }
+        opt_in: { $ref: '#/components/schemas/Flag' }
+        status: { type: string, enum: [active, inactive, blocked] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    TicketType:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, event_id, slug, title, description, price, currency,
+         is_complimentary, requires_approval, capacity, sales_start, sales_end,
+         status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        event_id: { $ref: '#/components/schemas/Id' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        price: { $ref: '#/components/schemas/Money' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        is_complimentary: { $ref: '#/components/schemas/Flag' }
+        requires_approval: { $ref: '#/components/schemas/Flag' }
+        capacity: { type: [integer, 'null'] }
+        sales_start: { $ref: '#/components/schemas/TimestampOrNull' }
+        sales_end: { $ref: '#/components/schemas/TimestampOrNull' }
+        status: { type: string, enum: [draft, on_sale, sold_out, closed] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    MembershipLevel:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, slug, title, rank, price, currency, benefits, color,
+         create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        title: { type: string }
+        rank: { type: integer, description: Higher is a better level. }
+        price: { $ref: '#/components/schemas/Money' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        benefits:
+          type: [object, array, 'null']
+          description: Free-form `jsonb` list or map of the level's benefits.
+        color: { type: [string, 'null'], maxLength: 7 }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Sponsor:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, event_id, name, slug, tier, logo_url, website,
+         description, status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        event_id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        slug: { $ref: '#/components/schemas/Slug' }
+        tier: { type: string, description: Commercial tier of the sponsorship. }
+        logo_url: { type: [string, 'null'] }
+        website: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        status: { type: string, enum: [invited, active, expired] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Exhibitor:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, event_id, name, slug, logo_url, website, description,
+         status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        event_id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        slug: { $ref: '#/components/schemas/Slug' }
+        logo_url: { type: [string, 'null'] }
+        website: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        status: { type: string, enum: [invited, active, cancelled] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Conversation:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, event_id, person_low_id, person_high_id, status,
+         last_message_at, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        event_id: { $ref: '#/components/schemas/Id' }
+        person_low_id: { $ref: '#/components/schemas/Id' }
+        person_high_id: { $ref: '#/components/schemas/Id' }
+        status: { type: string, enum: [open, closed, blocked] }
+        last_message_at: { $ref: '#/components/schemas/TimestampOrNull' }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, event_id, series_id, topic, title, body, channel,
+         audience, status, scheduled_at, sent_at, created_by, create_date,
+         last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        event_id: { type: [integer, 'null'] }
+        series_id: { type: [integer, 'null'] }
+        topic: { type: string }
+        title: { type: string }
+        body: { type: string }
+        channel: { type: string, enum: [email, push, sms] }
+        audience: { type: string, enum: [registrations, speakers, sponsors, exhibitors] }
+        status: { type: string, enum: [draft, scheduled, sent, failed] }
+        scheduled_at: { $ref: '#/components/schemas/TimestampOrNull' }
+        sent_at: { $ref: '#/components/schemas/TimestampOrNull' }
+        created_by: { type: [integer, 'null'], description: Framework user that wrote it. }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Brand:
+      type: object
+      additionalProperties: false
+      required:
+        [id, account_id, event_id, primary_color, secondary_color, accent_color,
+         logo_url, favicon_url, background_url, custom_domain,
+         domain_verified_at, support_email, status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        event_id:
+          type: integer
+          minimum: 0
+          description: 0 is the tenant-wide brand; any other value is a per-event brand.
+        primary_color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        secondary_color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        accent_color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        logo_url: { type: [string, 'null'] }
+        favicon_url: { type: [string, 'null'] }
+        background_url: { type: [string, 'null'] }
+        custom_domain: { type: [string, 'null'] }
+        domain_verified_at: { $ref: '#/components/schemas/TimestampOrNull' }
+        support_email: { type: [string, 'null'] }
+        status: { type: string, enum: [active, inactive] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+
+    Gateway:
+      type: object
+      description: |
+        A payment gateway configuration, without its credentials. The encrypted
+        column is deliberately absent from this schema and from the endpoint: a
+        client that needs to accept money calls the payments API of v2, never
+        this row.
+      additionalProperties: false
+      required: [id, account_id, provider, mode, status, create_date, last_update]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        account_id: { $ref: '#/components/schemas/Id' }
+        provider: { type: string, enum: [stripe, mercadopago] }
+        mode: { type: string, enum: [test, live] }
+        status: { type: string, enum: [enabled, disabled] }
+        create_date: { $ref: '#/components/schemas/TimestampOrNull' }
+        last_update: { $ref: '#/components/schemas/TimestampOrNull' }
+    Envelope:
+      type: object
+      description: |
+        The list envelope shared by the twelve operations. A client asserts
+        `status: 1`, `module` and `resource` before it reads `data`, so a
+        misrouted or copy-pasted endpoint fails loudly instead of silently.
+      required: [status, module, resource, total, page, limit, data]
+      additionalProperties: false
+      properties:
+        status: { const: 1 }
+        module: { type: string }
+        resource: { type: string }
+        total:
+          type: integer
+          minimum: 0
+          description: Rows the tenant holds, independent of pagination.
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        data: { type: array }
+
+    EventsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_events }
+            resource: { const: events }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Event' }
+
+    SessionsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_agenda }
+            resource: { const: sessions }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Session' }
+
+    SpeakersResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_speakers }
+            resource: { const: speakers }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Speaker' }
+
+    PeopleResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_registrations }
+            resource: { const: people }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Person' }
+
+    TicketTypesResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_tickets }
+            resource: { const: ticket_types }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/TicketType' }
+
+    MembershipLevelsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_memberships }
+            resource: { const: membership_levels }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/MembershipLevel' }
+
+    SponsorsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_sponsors }
+            resource: { const: sponsors }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Sponsor' }
+
+    ExhibitorsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_exhibitors }
+            resource: { const: exhibitors }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Exhibitor' }
+
+    ConversationsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_b2b }
+            resource: { const: conversations }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Conversation' }
+
+    NotificationsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_notifications }
+            resource: { const: notifications }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Notification' }
+
+    BrandsResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_branding }
+            resource: { const: brands }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Brand' }
+
+    GatewaysResponse:
+      description: The list envelope of this module, strict on `module` and `resource`.
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            module: { const: atenda_payments }
+            resource: { const: gateways }
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Gateway' }
