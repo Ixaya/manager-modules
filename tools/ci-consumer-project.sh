@@ -15,6 +15,9 @@
 #   PHP_BIN                php binary (default: php)
 #   COMPOSER_BIN           composer binary or phar (default: composer)
 #   MGR_CONSTRAINT         framework constraint (default: ^2.5)
+#   MODULE_GLOB            which modules/ entries to install (default: *). A job
+#                          that only exercises one family passes e.g. 'atenda_*',
+#                          so an unrelated module's dependency tree cannot block it.
 #
 # The project it produces is disposable: nothing is committed from it.
 set -euo pipefail
@@ -41,6 +44,7 @@ run_composer() {
 }
 
 prefer_install="${COMPOSER_PREFER_INSTALL:-dist}"
+module_glob="${MODULE_GLOB:-*}"
 
 # 1. A project that only asks for the framework: it brings sample/ with it.
 if [[ ! -f "$target/composer.json" ]]; then
@@ -74,20 +78,26 @@ echo "consumer: laying out sample/ over the project"
 cp -a "$target/vendor/ixaya/manager/sample/." "$target/"
 
 # 3. Every module of this monorepo, as a path repository.
-echo "consumer: installing the monorepo modules"
-for dir in "$monorepo"/modules/*/; do
+echo "consumer: installing the monorepo modules ($module_glob)"
+installed=0
+for dir in "$monorepo"/modules/$module_glob/; do
     module="$(basename "$dir")"
     [[ -f "$dir/module.json" ]] || continue
     run_composer --working-dir="$target" config "repositories.$module" path "$dir"
     run_composer --working-dir="$target" require --no-interaction --no-progress --prefer-install="$prefer_install" \
         "ixaya/manager-module-$module:@dev"
+    installed=$((installed + 1))
 done
+if [[ "$installed" -eq 0 ]]; then
+    echo "consumer: no module matched MODULE_GLOB=$module_glob" >&2
+    exit 4
+fi
 
 # 4. The HMVC loader and manager/tools resolve a module by directory name under
 # a module location, and 2.5.x does not look in vendor/ yet: link each package
 # where both of them find it (card t_ebc96500 will make this unnecessary).
 echo "consumer: linking the modules into application/modules"
-for dir in "$monorepo"/modules/*/; do
+for dir in "$monorepo"/modules/$module_glob/; do
     module="$(basename "$dir")"
     [[ -f "$dir/module.json" ]] || continue
     ln -sfn "../../vendor/ixaya/manager-module-$module" "$target/application/modules/$module"

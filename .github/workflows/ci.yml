@@ -216,6 +216,13 @@ jobs:
         run: npx --yes @redocly/cli@2.99.0 lint docs/api/atenda-v1/openapi.yaml
 
       - name: build the consumer project
+        env:
+          # Only the modules whose contract this job asserts. Installing every
+          # module of the monorepo drags manager-module-saml, whose
+          # onelogin/php-saml tree Composer refuses for two published security
+          # advisories; that is a real problem to solve, but not here and not by
+          # switching the advisory check off.
+          MODULE_GLOB: 'atenda_*'
         run: bash tools/ci-consumer-project.sh "$RUNNER_TEMP/consumer"
 
       - name: create the schema
