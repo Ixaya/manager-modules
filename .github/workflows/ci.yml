@@ -77,6 +77,12 @@ jobs:
           cd "$RUNNER_TEMP/consumer"
           for dir in "$GITHUB_WORKSPACE"/modules/*/; do
             module="$(basename "$dir")"
+            # A module the harness withheld (no installable dependency chain)
+            # has nothing installed here to analyse.
+            if [[ ! -d "vendor/ixaya/manager-module-$module" ]]; then
+              echo "::notice::$module was not installed by tools/ci-consumer-project.sh; skipped"
+              continue
+            fi
             if [[ ! -f "$dir/phpstan.neon" ]]; then
               echo "::notice::$module ships no phpstan.neon; skipped"
               continue
@@ -153,6 +159,10 @@ jobs:
           set -euo pipefail
           for dir in "$GITHUB_WORKSPACE"/modules/*/; do
             module="$(basename "$dir")"
+            if [[ ! -d "vendor/ixaya/manager-module-$module" ]]; then
+              echo "::notice::$module was not installed by tools/ci-consumer-project.sh; skipped"
+              continue
+            fi
             if [[ ! -f "$dir/phpunit.xml" ]]; then
               echo "::notice::$module ships no phpunit.xml; skipped"
               continue

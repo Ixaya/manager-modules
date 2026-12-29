@@ -42,6 +42,19 @@ run_composer() {
 
 prefer_install="${COMPOSER_PREFER_INSTALL:-dist}"
 
+# A module whose dependency chain has no installable version is withheld from
+# the consumer project instead of taking every other gate down with it: its own
+# gates are skipped with a notice, and the reason is printed where the skip
+# happens rather than left to be rediscovered.
+skip_reason() {
+    case "$1" in
+    saml)
+        echo "onelogin/php-saml 4.6.0 (latest) requires robrichards/xmlseclibs ^4.0, and every 3.x/4.x xmlseclibs release is blocked by a security advisory (PKSA-8t27-w1tz-x58n for >=4.0.0,<5.0.3; PKSA-b8d5-f8d4-sfzq and PKSA-qm13-mzrz-mrcy for <4.0.0); the fix ships only in xmlseclibs 5.0.3 and no php-saml release accepts it"
+        ;;
+    *) return 1 ;;
+    esac
+}
+
 # 1. A project that only asks for the framework: it brings sample/ with it.
 if [[ ! -f "$target/composer.json" ]]; then
     cat > "$target/composer.json" <<JSON
@@ -78,6 +91,10 @@ echo "consumer: installing the monorepo modules"
 for dir in "$monorepo"/modules/*/; do
     module="$(basename "$dir")"
     [[ -f "$dir/module.json" ]] || continue
+    if reason="$(skip_reason "$module")"; then
+        echo "consumer: skipping $module — $reason"
+        continue
+    fi
     run_composer --working-dir="$target" config "repositories.$module" path "$dir"
     run_composer --working-dir="$target" require --no-interaction --no-progress --prefer-install="$prefer_install" \
         "ixaya/manager-module-$module:@dev"
@@ -90,6 +107,7 @@ echo "consumer: linking the modules into application/modules"
 for dir in "$monorepo"/modules/*/; do
     module="$(basename "$dir")"
     [[ -f "$dir/module.json" ]] || continue
+    skip_reason "$module" > /dev/null && continue
     ln -sfn "../../vendor/ixaya/manager-module-$module" "$target/application/modules/$module"
 done
 
