@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_memberships",
+	"description": "Membership levels per tenant and the membership a person holds.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}

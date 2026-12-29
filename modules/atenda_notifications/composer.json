@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_notifications",
+	"description": "Notification campaigns, their per-person deliveries and series subscriptions.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}

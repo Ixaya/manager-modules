@@ -1,0 +1,12 @@
+{
+	"name": "atenda_exhibitors",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda exhibitors",
+	"description": "Exhibiting companies, their booth and the staff that mans it.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

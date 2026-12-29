@@ -1,0 +1,12 @@
+{
+	"name": "atenda_sponsors",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda sponsors",
+	"description": "Sponsors per event, their tier and the benefits delivered to each of them.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

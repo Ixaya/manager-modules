@@ -1,0 +1,12 @@
+{
+	"name": "atenda_b2b",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda B2B",
+	"description": "Opt-in attendee matching and the one-to-one conversations it enables.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

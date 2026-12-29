@@ -30,7 +30,7 @@ const PROBE_MODULE = 'self_test_probe';
 // The cases run against a copy of *this* tree, so the module count they assert
 // has to follow it: a case that adds one module expects the count plus one.
 $packageDirectories = 0;
-foreach (scandir(dirname(__DIR__) . '/packages') ?: [] as $entry) {
+foreach (scandir(dirname(__DIR__) . '/modules') ?: [] as $entry) {
     if ($entry !== '.' && $entry !== '..' && is_dir(dirname(__DIR__) . '/modules/' . $entry)) {
         $packageDirectories++;
     }
@@ -298,8 +298,8 @@ foreach ($cases as [$name, $mutate, $expected]) {
     $index++;
     // Each case starts from a clean copy: a case that adds a whole module must
     // not leak it into the next one.
-    removeTree($scratch . '/packages');
-    copyTree($root . '/packages', $scratch . '/packages');
+    removeTree($scratch . '/modules');
+    copyTree($root . '/modules', $scratch . '/modules');
     // A case can refuse to set up (the probe name is taken, the fixture would
     // overwrite a real module). That is not the gate failing: it is this
     // instrument measuring the wrong tree, and it is reported as such.

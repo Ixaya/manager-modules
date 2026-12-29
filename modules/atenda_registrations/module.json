@@ -1,0 +1,12 @@
+{
+	"name": "atenda_registrations",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda registrations",
+	"description": "The person directory per tenant and the registration of that person to one event.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

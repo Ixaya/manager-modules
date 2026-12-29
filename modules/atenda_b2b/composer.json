@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_b2b",
+	"description": "Opt-in attendee matching and the one-to-one conversations it enables.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}

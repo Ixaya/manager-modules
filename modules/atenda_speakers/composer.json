@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_speakers",
+	"description": "Speaker profiles per account and their role in each event; the person is not duplicated.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}
