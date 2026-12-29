@@ -41,6 +41,15 @@ versions above. None of the five is a framework dependency.
 
 ## Install
 
+> **Not installable since 2026-12-26.** `onelogin/php-saml` 4.6.0 (latest)
+> requires `robrichards/xmlseclibs ^4.0`, and every 3.x/4.x xmlseclibs release
+> is blocked by a security advisory (`PKSA-8t27-w1tz-x58n` for `>=4.0.0,<5.0.3`,
+> `PKSA-b8d5-f8d4-sfzq` and `PKSA-qm13-mzrz-mrcy` for `<4.0.0`); the fix ships
+> only in xmlseclibs 5.0.3 and no php-saml release accepts it. Until one does,
+> `composer require ixaya/manager-module-saml` fails on a clean project — use the
+> framework's own user/password login, or `ixaya/manager-module-oidc` for SSO —
+> and the CI harness skips this module (`tools/ci-consumer-project.sh`).
+
 The repository is public, but the package is **not on Packagist yet** — that
 publication is a human step, not something the module can do for you. Until it
 happens Composer has to be told where the package lives, so register the
