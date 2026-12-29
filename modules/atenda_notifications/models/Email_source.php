@@ -37,9 +37,10 @@ class Email_source extends MY_Model
 	public function registrations_due_for_reminder(int $hours, string $now): ?array
 	{
 		$rows = $this->db
-			->select('e.account_id, e.id AS event_id, e.title AS event_title, e.starts_at, e.venue_name, e.timezone')
+			->select('e.account_id, a.name AS account_name, e.id AS event_id, e.title AS event_title, e.starts_at, e.venue_name, e.timezone')
 			->select('p.id AS person_id, p.email, p.first_name, p.last_name')
 			->from('atenda_event e')
+			->join('atenda_account a', 'a.id = e.account_id', 'inner')
 			->join('atenda_registration r', 'r.event_id = e.id', 'inner')
 			->join('atenda_person p', 'p.id = r.person_id', 'inner')
 			->where('e.starts_at >', $now)
@@ -102,9 +103,11 @@ class Email_source extends MY_Model
 	{
 		$rows = $this->db
 			->select('t.account_id, t.event_id, t.code, e.title AS event_title, e.starts_at, e.venue_name, e.timezone')
+			->select('a.name AS account_name')
 			->select('p.id AS person_id, p.email, p.first_name, p.last_name')
 			->from('atenda_ticket t')
 			->join('atenda_event e', 'e.id = t.event_id', 'inner')
+			->join('atenda_account a', 'a.id = t.account_id', 'inner')
 			->join('atenda_registration r', 'r.id = t.registration_id', 'inner')
 			->join('atenda_person p', 'p.id = r.person_id', 'inner')
 			->where('t.status', 'issued')

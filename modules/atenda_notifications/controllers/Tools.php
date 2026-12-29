@@ -50,6 +50,7 @@ class Tools extends APP_Cli_Controller
 				'recipient_name'  => trim((string) $row['first_name'] . ' ' . (string) $row['last_name']),
 				'context'         => 'reminder:' . substr((string) $row['starts_at'], 0, 16),
 				'payload'         => [
+					'brand_name'      => (string) ($row['account_name'] ?? 'Atenda'),
 					'event_title'     => (string) $row['event_title'],
 					'event_starts_at' => (string) $row['starts_at'],
 					'event_venue'     => (string) ($row['venue_name'] ?? ''),
@@ -94,6 +95,7 @@ class Tools extends APP_Cli_Controller
 				'recipient_name'  => trim((string) $row['first_name'] . ' ' . (string) $row['last_name']),
 				'context'         => (string) $row['code'],
 				'payload'         => [
+					'brand_name'      => (string) ($row['account_name'] ?? 'Atenda'),
 					'event_title'     => (string) $row['event_title'],
 					'event_starts_at' => (string) $row['starts_at'],
 					'event_venue'     => (string) ($row['venue_name'] ?? ''),

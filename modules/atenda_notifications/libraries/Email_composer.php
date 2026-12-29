@@ -87,13 +87,32 @@ class Email_composer
 		};
 
 		$add('Evento', isset($payload['event_title']) ? (string) $payload['event_title'] : null);
-		$add('Cuándo', isset($payload['event_starts_at']) ? (string) $payload['event_starts_at'] : null);
+		$add('Cuándo', $this->moment($payload['event_starts_at'] ?? null));
 		$add('Dónde', isset($payload['event_venue']) ? (string) $payload['event_venue'] : null);
 		$add('Sesión', isset($payload['session_title']) ? (string) $payload['session_title'] : null);
-		$add('Horario anterior', isset($payload['previous_starts_at']) ? (string) $payload['previous_starts_at'] : null);
+		$add('Horario anterior', $this->moment($payload['previous_starts_at'] ?? null));
 		$add('Código de boleto', isset($payload['ticket_code']) ? (string) $payload['ticket_code'] : null);
 
 		return $facts;
+	}
+
+	/**
+	 * A stored timestamp as a person reads it: "29/12/2026 14:44 (America/Mexico_City)".
+	 * Anything unparseable is shown as it came, never dropped.
+	 */
+	private function moment(mixed $value): ?string
+	{
+		if ($value === null || trim((string) $value) === '') {
+			return null;
+		}
+
+		try {
+			$moment = new DateTimeImmutable((string) $value);
+		} catch (Exception) {
+			return (string) $value;
+		}
+
+		return $moment->format('d/m/Y H:i') . ' (' . $moment->getTimezone()->getName() . ')';
 	}
 
 	/**
@@ -167,8 +186,7 @@ class Email_composer
 
 		if (in_array($kind, self::ESSENTIAL, true)) {
 			$text .= ' Este correo corresponde a tu registro y a tu boleto: es informativo y no puede darse de baja.';
-		}
-		if (!empty($payload['unsubscribe_url'])) {
+		} elseif (!empty($payload['unsubscribe_url'])) {
 			$text .= ' <a href="' . $escape((string) $payload['unsubscribe_url']) . '">No recibir más avisos de este evento</a>.';
 		}
 
@@ -181,8 +199,7 @@ class Email_composer
 		$text = 'Enviado por ' . (string) ($payload['brand_name'] ?? 'Atenda') . '.';
 		if (in_array($kind, self::ESSENTIAL, true)) {
 			$text .= ' Este correo corresponde a tu registro y a tu boleto: es informativo y no puede darse de baja.';
-		}
-		if (!empty($payload['unsubscribe_url'])) {
+		} elseif (!empty($payload['unsubscribe_url'])) {
 			$text .= ' Para no recibir más avisos: ' . (string) $payload['unsubscribe_url'];
 		}
 
