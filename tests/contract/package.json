@@ -1,0 +1,17 @@
+{
+  "name": "@ixaya/atenda-contract",
+  "private": true,
+  "type": "module",
+  "description": "Contract suite of the Atenda v1 module API: every documented operation is called against a live instance and its body is validated against docs/api/atenda-v1/openapi.yaml.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "yaml": "2.8.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

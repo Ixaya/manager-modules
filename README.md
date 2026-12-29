@@ -52,7 +52,17 @@ tools/
   self-test.php         proves the gate fails on a broken manifest
   ci-consumer-project.sh  builds the project the gates run inside
   new-module.sh         scaffolds modules/<name>/ with its manifest and composer.json
+docs/api/atenda-v1/     the published API contract of the atenda_* modules (see below)
+tests/contract/         the suite that holds the API to that contract
 ```
+
+The Atenda v1 API is documented once, in
+[`docs/api/atenda-v1/openapi.yaml`](docs/api/atenda-v1/openapi.yaml) (OpenAPI 3.1,
+linted with Redocly in CI), with the ticket QR format beside it in
+[`qr-boleto.md`](docs/api/atenda-v1/qr-boleto.md). `tests/contract/` calls every
+documented operation on a live instance and validates the body against that
+document, so the two cannot drift apart. The rendered documentation is published at
+<https://atenda-api-docs.pages.dev/>.
 
 The directory name **is** the module name: `modules/wiki/module.json` declares
 `"name": "wiki"`, and the gate refuses anything else.

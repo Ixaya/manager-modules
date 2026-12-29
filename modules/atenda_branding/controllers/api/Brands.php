@@ -38,12 +38,18 @@ class Brands extends APP_Rest_Controller
 				'status'  => 0,
 				'module'  => 'atenda_branding',
 				'message' => 'tenant not found',
+				'code'    => 'tenant_not_found',
 			], REST_Controller::HTTP_FORBIDDEN);
 
 			return;
 		}
 
-		$rows = $this->brand->list_for_api($account_id);
+		$params = $this->build_list_params(default_limit: 50);
+		$page   = $params['page'];
+		$limit  = min(max($params['limit'], 1), 100);
+		$offset = ($page - 1) * $limit;
+
+		$rows = $this->brand->list_for_api($account_id, $limit, $offset);
 
 		if ($rows === null)
 		{
@@ -51,6 +57,7 @@ class Brands extends APP_Rest_Controller
 				'status'  => 0,
 				'module'  => 'atenda_branding',
 				'message' => 'query failed',
+				'code'    => 'query_failed',
 			], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
 
 			return;
@@ -60,8 +67,10 @@ class Brands extends APP_Rest_Controller
 			'status'  => 1,
 			'module'  => 'atenda_branding',
 			'resource' => 'brands',
-			'total'   => $this->brand->total($account_id),
-			'data'    => $rows,
+			'total'    => $this->brand->total($account_id),
+			'page'     => $page,
+			'limit'    => $limit,
+			'data'     => $rows,
 		], REST_Controller::HTTP_OK);
 	}
 

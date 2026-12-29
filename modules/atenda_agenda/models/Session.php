@@ -25,7 +25,7 @@ class Session extends MY_Model
 	 *
 	 * @return ?array rows of atenda_session; null when the query failed
 	 */
-	public function list_for_api(int $account_id, int $limit = 50): ?array
+	public function list_for_api(int $account_id, int $limit = 50, int $offset = 0): ?array
 	{
 		$fields = [
 			'atenda_session.id',
@@ -47,7 +47,7 @@ class Session extends MY_Model
 		$rows = $this->get_all_join(
 			$fields,
 			['atenda_event.account_id' => $account_id],
-			limit: $limit,
+			limit: [$limit, $offset],
 			order_by: 'atenda_session.starts_at ASC',
 			join_table: 'atenda_event',
 			join_where: 'atenda_event.id = atenda_session.event_id',

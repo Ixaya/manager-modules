@@ -38,12 +38,18 @@ class Levels extends APP_Rest_Controller
 				'status'  => 0,
 				'module'  => 'atenda_memberships',
 				'message' => 'tenant not found',
+				'code'    => 'tenant_not_found',
 			], REST_Controller::HTTP_FORBIDDEN);
 
 			return;
 		}
 
-		$rows = $this->membership_level->list_for_api($account_id);
+		$params = $this->build_list_params(default_limit: 50);
+		$page   = $params['page'];
+		$limit  = min(max($params['limit'], 1), 100);
+		$offset = ($page - 1) * $limit;
+
+		$rows = $this->membership_level->list_for_api($account_id, $limit, $offset);
 
 		if ($rows === null)
 		{
@@ -51,6 +57,7 @@ class Levels extends APP_Rest_Controller
 				'status'  => 0,
 				'module'  => 'atenda_memberships',
 				'message' => 'query failed',
+				'code'    => 'query_failed',
 			], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
 
 			return;
@@ -59,9 +66,11 @@ class Levels extends APP_Rest_Controller
 		$this->response([
 			'status'  => 1,
 			'module'  => 'atenda_memberships',
-			'resource' => 'membership levels',
-			'total'   => $this->membership_level->total($account_id),
-			'data'    => $rows,
+			'resource' => 'membership_levels',
+			'total'    => $this->membership_level->total($account_id),
+			'page'     => $page,
+			'limit'    => $limit,
+			'data'     => $rows,
 		], REST_Controller::HTTP_OK);
 	}
 

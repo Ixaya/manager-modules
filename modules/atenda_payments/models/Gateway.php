@@ -24,9 +24,9 @@ class Gateway extends MY_Model
 	 *
 	 * @return ?array rows of atenda_gateway; null when the query failed
 	 */
-	public function list_for_api(int $account_id, int $limit = 50): ?array
+	public function list_for_api(int $account_id, int $limit = 50, int $offset = 0): ?array
 	{
-		$rows = $this->get_all(['id', 'account_id', 'provider', 'mode', 'status', 'create_date', 'last_update'], ['account_id' => $account_id], order_by: 'provider ASC', limit: $limit);
+		$rows = $this->get_all(['id', 'account_id', 'provider', 'mode', 'status', 'create_date', 'last_update'], ['account_id' => $account_id], order_by: 'provider ASC', limit: [$limit, $offset]);
 
 		return is_array($rows) ? $rows : null;
 	}

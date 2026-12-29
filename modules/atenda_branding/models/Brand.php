@@ -22,9 +22,9 @@ class Brand extends MY_Model
 	 *
 	 * @return ?array rows of atenda_brand; null when the query failed
 	 */
-	public function list_for_api(int $account_id, int $limit = 50): ?array
+	public function list_for_api(int $account_id, int $limit = 50, int $offset = 0): ?array
 	{
-		$rows = $this->get_all(null, ['account_id' => $account_id], order_by: 'event_id ASC', limit: $limit);
+		$rows = $this->get_all(null, ['account_id' => $account_id], order_by: 'event_id ASC', limit: [$limit, $offset]);
 
 		return is_array($rows) ? $rows : null;
 	}
