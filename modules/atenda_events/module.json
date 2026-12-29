@@ -1,0 +1,12 @@
+{
+	"name": "atenda_events",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda events",
+	"description": "Tenant, event series and events: the spine every other Atenda module hangs from.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

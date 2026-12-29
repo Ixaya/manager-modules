@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_events",
+	"description": "Tenant, event series and events: the spine every other Atenda module hangs from.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}

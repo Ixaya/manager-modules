@@ -1,0 +1,12 @@
+{
+	"name": "atenda_memberships",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda memberships",
+	"description": "Membership levels per tenant and the membership a person holds.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_tickets",
+	"description": "Ticket types per event and the issued ticket — the QR code and its scan log.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}

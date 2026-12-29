@@ -1,0 +1,12 @@
+{
+	"name": "atenda_tickets",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda tickets",
+	"description": "Ticket types per event and the issued ticket — the QR code and its scan log.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

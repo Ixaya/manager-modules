@@ -1,0 +1,12 @@
+{
+	"name": "atenda_branding",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda branding",
+	"description": "Per-tenant brand, with an optional per-event override, and its assets.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

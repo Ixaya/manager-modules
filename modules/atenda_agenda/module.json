@@ -1,0 +1,12 @@
+{
+	"name": "atenda_agenda",
+	"contract": 1,
+	"version": "0.1.0",
+	"manager": "^2.5",
+	"title": "Atenda agenda",
+	"description": "Rooms, tracks, sessions, who speaks in them and which registration reserved a seat.",
+	"license": "MIT",
+	"tables": [
+		"atenda_"
+	]
+}

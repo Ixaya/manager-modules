@@ -1,0 +1,21 @@
+{
+	"name": "ixaya/manager-module-atenda_registrations",
+	"description": "The person directory per tenant and the registration of that person to one event.",
+	"type": "ixaya-manager-module",
+	"license": "MIT",
+	"keywords": [
+		"manager",
+		"module",
+		"atenda",
+		"events"
+	],
+	"require": {
+		"php": "^8.3"
+	},
+	"authors": [
+		{
+			"name": "Ixaya",
+			"role": "Developer"
+		}
+	]
+}
