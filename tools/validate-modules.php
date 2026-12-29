@@ -468,8 +468,8 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
-$packagesDir = $root . '/packages';
-if (!is_dir($packagesDir)) {
+$modulesDir = $root . '/modules';
+if (!is_dir($modulesDir)) {
     fwrite(STDERR, "no modules/ directory at " . $root . "\n");
     exit(2);
 }
@@ -477,8 +477,8 @@ if (!is_dir($packagesDir)) {
 /** @var array<string, string|null> $packages module name => declared version */
 $packages = [];
 $directories = [];
-foreach (scandir($packagesDir) ?: [] as $entry) {
-    $dir = $packagesDir . '/' . $entry;
+foreach (scandir($modulesDir) ?: [] as $entry) {
+    $dir = $modulesDir . '/' . $entry;
     if ($entry === '.' || $entry === '..' || !is_dir($dir)) {
         continue;
     }
