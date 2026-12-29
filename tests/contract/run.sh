@@ -16,6 +16,12 @@
 #   APP=/tmp/consumer PGPORT=5432 PGUSER=manager DBNAME=manager_test bash tests/contract/run.sh
 set -uo pipefail
 
+# psql and everything the suite starts take the database password from the
+# environment. The workflow's PostgreSQL service requires one; a local cluster
+# with trust auth leaves DB_PASS empty and this exports an empty value, which is
+# what it had before.
+export PGPASSWORD="${PGPASSWORD:-${DB_PASS:-}}"
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="${APP:?APP must be a Manager consumer project with the modules linked}"
 PHP="${PHP:-php}"
