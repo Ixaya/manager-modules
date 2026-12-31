@@ -37,6 +37,89 @@ this monorepo, or a module ships inside a project's `application/` as the module
 contract already allows. Publishing to a registry is a decision nobody has taken;
 if it is taken, it will not be by resurrecting one repository per module.
 
+## Installing the Atenda modules
+
+The twelve `atenda_*` modules together are a working Atenda v1: install them from
+this clone, in this order. Requirements: PHP `^8.3`, `ixaya/manager: ^2.5`
+(verified against 2.5.2) and PostgreSQL with `pdo_pgsql` for the migrations.
+
+The blocks are the ones that were run, as written and in this order, in an empty
+project built from the framework's own `sample/`: they end with the 13 migrations
+applied and the twelve endpoints answering. They are reproduced literally from
+[atenda-docs.pages.dev/modules](https://atenda-docs.pages.dev/modules/), whose
+`verify-install.sh` downloads that page and runs its blocks without editing a
+character.
+
+0. A Manager project, if you do not have one
+
+```bash
+composer require ixaya/manager
+cp -r vendor/ixaya/manager/sample/. .
+```
+
+Point `.env` and `.env.priv` at a database (the sample ships `.env.sample` and
+`.env.sample.priv`). Nothing else of the project is touched by Atenda.
+
+1. Point Composer at this monorepo
+
+```bash
+git clone https://github.com/Ixaya/manager-modules.git
+composer config repositories.ixaya-modules path "manager-modules/modules/*"
+```
+
+The clone without a destination creates `./manager-modules` inside the project, so
+the path Composer reads is relative to the project's `composer.json`. The `/*` is
+required: a path repository without it points at a single package, not at a
+directory of them.
+
+2. Require the modules
+
+```bash
+composer require \
+  ixaya/manager-module-atenda_events:@dev \
+  ixaya/manager-module-atenda_agenda:@dev \
+  ixaya/manager-module-atenda_speakers:@dev \
+  ixaya/manager-module-atenda_registrations:@dev \
+  ixaya/manager-module-atenda_tickets:@dev \
+  ixaya/manager-module-atenda_memberships:@dev \
+  ixaya/manager-module-atenda_sponsors:@dev \
+  ixaya/manager-module-atenda_exhibitors:@dev \
+  ixaya/manager-module-atenda_b2b:@dev \
+  ixaya/manager-module-atenda_notifications:@dev \
+  ixaya/manager-module-atenda_branding:@dev \
+  ixaya/manager-module-atenda_payments:@dev
+```
+
+`@dev` is not decoration: no version of these packages is tagged yet, so Composer
+resolves them as `dev-main` and refuses the requirement without it.
+
+3. Put each module where the HMVC loader looks for it
+
+```bash
+for pkg in vendor/ixaya/manager-module-atenda_*; do
+  ln -s "../../$pkg" "application/modules/$(basename "$pkg" | sed 's/^manager-module-//')"
+done
+```
+
+Manager 2.5.2 does not resolve a module from the Composer install path; its loader
+reads `application/modules/`. The symlink keeps Composer as the owner of the version
+and the loader finding the module where it looks.
+
+4. Migrate
+
+```bash
+php public/index.php manager/tools migrate
+```
+
+That prints one `[ ok ]` per migration — thirteen of them, twelve modules and the
+framework's own.
+
+No SaaS control plane is needed: provisioning of tenants, plan limits, the customer
+console, billing and the encrypted gateway credentials are not in these packages and
+are not required to install or run them. A deployment without that plane is a normal
+Manager project — see [atenda-docs.pages.dev/packages](https://atenda-docs.pages.dev/packages/)
+for what stays closed.
+
 ## Layout
 
 ```
